@@ -189,3 +189,20 @@ Its ultimate goal is to make **financial organization accessible to everyone**, 
 
 ---
 
+## 🧩 C4 Diagrams
+
+### 🟦 C1 – System Context Diagram
+![C1 Diagram](images/C1.png)
+
+### 🟩 C2 – Container Diagram
+![C2 Diagram](images/C2.png)
+
+### 🟧 C3 – Component Diagram
+![C3 Diagram](images/C3.png)
+
+### 🟥 C4 – Code Diagram
+![C4 Diagram](images/C4.png)
+
+### 🔹 Variant – C4.2 Detailed View
+![C4.2 Diagram](images/C4.2.png)
+
