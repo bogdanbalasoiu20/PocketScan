@@ -206,3 +206,70 @@ Its ultimate goal is to make **financial organization accessible to everyone**, 
 ### 🔹 Variant – C4.2 Detailed View
 ![C4.2 Diagram](images/C4.2.png)
 
+
+# Product Features, Scenarios, and User Stories – Pocket Scan
+
+## 1. Product Features
+
+Pocket Scan is a mobile application designed to simplify personal expense tracking by using AI and OCR technology to scan and analyze receipts.  
+The following list summarizes the key features of the product:
+
+- 📸 **Receipt Scanning:** Capture physical receipts using the phone camera.
+- 🔍 **Text Extraction (OCR):** Automatically extract total amount, merchant name, and date from the scanned image.
+- 🤖 **AI-based Classification:** Classify each expense into categories (e.g., Food, Transport, Utilities, Entertainment).
+- 💰 **Budget Management:** Track total spending and compare against a user-defined monthly budget.
+- ⚠️ **Anomaly Detection:** Detect and flag unusual or suspicious spending patterns.
+- 📊 **Expense Dashboard:** Visualize spending by category and time period through interactive charts.
+- 🕒 **Expense History:** Store and display all previous transactions locally on the device.
+- ✏️ **Manual Edit:** Allow the user to correct recognized text or change the expense category.
+- 🔒 **Offline Functionality:** All data processing and storage occur locally on the device, ensuring privacy.
+
+---
+
+## 2. Scenarios
+
+### Scenario 1 – Scanning a Receipt
+1. The user opens Pocket Scan and selects “Scan Receipt.”
+2. The phone camera opens and captures an image of the receipt.
+3. The OCR engine extracts relevant text (merchant, total, date).
+4. The AI classifier assigns a spending category automatically.
+5. The user reviews and confirms the details.
+6. The expense is saved to the local database and appears in the dashboard.
+
+### Scenario 2 – Reviewing Past Expenses
+1. The user opens the “History” tab.
+2. The app displays a list of all past expenses sorted by date.
+3. The user can filter expenses by category (e.g., Food, Transport).
+4. Selecting one entry shows detailed information (merchant, date, total, category).
+
+### Scenario 3 – Budget Tracking and Alerts
+1. The user sets a monthly budget limit in the “Settings” screen.
+2. As new expenses are added, the app updates total monthly spending.
+3. When the user exceeds 90% of the budget, the app sends a visual alert.
+4. The user can view a pie chart showing which categories dominate their spending.
+
+### Scenario 4 – Correcting a Detected Error
+1. The user notices that the app classified a receipt incorrectly (e.g., “Clothing” instead of “Groceries”).
+2. The user taps the expense entry and selects “Edit.”
+3. The user manually corrects the category or total value.
+4. The app updates the record and recalculates category statistics.
+
+---
+
+## 3. User Stories
+
+The following User Stories describe the application from the user’s perspective using the Agile format:  
+**As a [user type], I want to [goal], so that [reason].**
+
+| ID | User Story | Acceptance Criteria | Priority |
+|----|-------------|--------------------|-----------|
+| **US01** | As a user, I want to take a picture of a receipt so that I can record my expenses easily. | - The camera opens when “Scan Receipt” is pressed.<br>- The image is captured and stored temporarily.<br>- The user can retake the picture before saving. | High |
+| **US02** | As a user, I want the app to automatically extract the total and date from the receipt so that I save time. | - OCR correctly identifies the total amount and date with ≥90% accuracy. | High |
+| **US03** | As a user, I want each receipt to be automatically categorized (e.g., Food, Utilities) so that I can see how I spend my money. | - AI classifier assigns one of the predefined categories.<br>- The user can manually change the category. | High |
+| **US04** | As a user, I want to view all past receipts in a history list so that I can check my spending patterns. | - Expenses are displayed in reverse chronological order.<br>- Each item shows date, merchant, category, and total. | Medium |
+| **US05** | As a user, I want to visualize my expenses by category and month so that I can understand my financial behavior. | - Graphs show correct aggregated values.<br>- Filters by date and category work. | Medium |
+| **US06** | As a user, I want to receive a notification when I exceed my monthly budget so that I stay in control of my finances. | - App tracks total monthly spending.<br>- Sends alert when 90% of budget is reached. | Medium |
+| **US07** | As a user, I want the app to store my data offline so that my information remains private. | - No internet connection is required.<br>- All data saved locally using Room (Android) or CoreData (iOS). | Low |
+
+---
+
