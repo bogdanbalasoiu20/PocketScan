@@ -13,3 +13,57 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+
+
+# Gradle / Kotlin
+/.gradle/
+/.kotlinc/
+/.kotlin/
+**/build/
+**/out/
+
+# Android Studio
+/.idea/**/shelf/
+/.idea/**/workspace.xml
+/.idea/**/gradle.xml
+/.idea/**/tasks.xml
+/.idea/**/dictionaries
+/.idea/**/assetWizardSettings.xml
+/.idea/**/libraries
+/.idea/**/navigation.xml
+/.idea/caches/
+/.idea/modules.xml
+
+# OS noise
+.DS_Store
+Thumbs.db
+
+# APK / AAB / Mapping / Reports
+**/*.apk
+**/*.aab
+**/outputs/
+**/mapping/
+lint-results*.html
+lint-results*.xml
+
+# NDK / C++
+/.externalNativeBuild/
+/.cxx/
+
+# Local config / secrets
+local.properties
+secrets.properties
+keystore.properties
+*.jks
+*.keystore
+*.pem
+
+# Captures & screenshots
+/captures/
+
+# Fastlane
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots
+
