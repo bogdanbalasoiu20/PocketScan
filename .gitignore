@@ -24,6 +24,7 @@ local.properties
 **/out/
 
 # Android Studio
+/.idea/
 /.idea/**/shelf/
 /.idea/**/workspace.xml
 /.idea/**/gradle.xml
