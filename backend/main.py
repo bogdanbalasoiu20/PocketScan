@@ -1,6 +1,6 @@
 from fastapi import FastAPI, UploadFile, File
 from paddleocr import PaddleOCR
-from app.receipt_parser import parse_receipt_text
+from ocr.receipt_parser import parse_receipt_text
 
 app = FastAPI()
 
