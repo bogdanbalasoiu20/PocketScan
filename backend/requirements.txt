@@ -8,3 +8,6 @@ paddlepaddle==2.6.2
 paddleocr==2.7.0
 
 python-multipart
+
+sentence-transformers==2.7.0
+torch>=2.0.0
