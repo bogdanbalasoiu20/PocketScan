@@ -10,12 +10,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.example.pocketscan.network.dto.OcrResponse
 import com.example.pocketscan.ui.results.ReceiptResultScreen
+import com.example.pocketscan.viewmodel.OcrViewModel
 
 @Composable
 fun ResultContainer(
     loading: Boolean,
     result: OcrResponse?,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    viewModel: OcrViewModel
 ) {
     when {
         loading -> {
@@ -30,7 +32,10 @@ fun ResultContainer(
         result != null -> {
             ReceiptResultScreen(
                 data = result,
-                onBack = onBack
+                onBack = onBack,
+                onSaveCorrections = { corrections ->
+                    viewModel.submitCorrections(corrections)
+                }
             )
         }
 

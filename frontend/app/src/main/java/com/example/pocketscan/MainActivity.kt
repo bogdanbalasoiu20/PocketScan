@@ -44,6 +44,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+
 @OptIn(ExperimentalMaterial3Api::class)
 class MainActivity : ComponentActivity() {
 
@@ -90,7 +91,8 @@ class MainActivity : ComponentActivity() {
                         ResultContainer(
                             loading = loading,
                             result = result,
-                            onBack = { nav.popBackStack() }
+                            onBack = { nav.popBackStack() },
+                            viewModel = ocrVM
                         )
                     }
                 }
