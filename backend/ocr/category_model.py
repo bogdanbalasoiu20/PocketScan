@@ -2,6 +2,9 @@
 
 from functools import lru_cache
 from typing import Dict, Tuple, List
+from sqlalchemy.orm import Session
+from sqlalchemy import text
+from ocr.product_key import normalize_product_key
 
 from sentence_transformers import SentenceTransformer, util
 
@@ -232,22 +235,44 @@ def get_available_categories() -> Dict[str, str]:
     return mapping
 
 
-def add_categories_to_parsed_receipt(parsed: dict) -> dict:
-    """
-    Primește dict-ul rezultat din parse_receipt_text și adaugă
-    pentru fiecare item:
-      - 'category'
-      - 'category_confidence'
-      - 'needs_review' (True dacă scorul < REVIEW_THRESHOLD)
-    """
+def add_categories_to_parsed_receipt(parsed: dict, db: Session | None = None) -> dict:
     items = parsed.get("items") or []
+
+    overrides = {}
+    if db is not None and items:
+        keys = []
+        for item in items:
+            name = str(item.get("name", "") or "")
+            key = normalize_product_key(name)
+            item["_product_key"] = key
+            if key:
+                keys.append(key)
+
+        if keys:
+            rows = db.execute(
+                text("""
+                    select product_key, chosen_category
+                    from product_category_overrides
+                    where product_key = any(:keys)
+                """),
+                {"keys": keys},
+            ).fetchall()
+            overrides = {r[0]: r[1] for r in rows}
 
     for item in items:
         name = str(item.get("name", "") or "")
-        category, score = categorize_name(name)
+        key = item.get("_product_key") if db is not None else normalize_product_key(name)
 
+        if key and key in overrides:
+            item["category"] = overrides[key]
+            item["category_confidence"] = 1.0
+            item["needs_review"] = False
+            continue
+
+        category, score = categorize_name(name)
         item["category"] = category
         item["category_confidence"] = score
         item["needs_review"] = bool(score < REVIEW_THRESHOLD)
 
     return parsed
+

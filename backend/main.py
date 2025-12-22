@@ -1,7 +1,18 @@
-from fastapi import FastAPI, UploadFile, File
+from fastapi import FastAPI, UploadFile, File, Depends
 from paddleocr import PaddleOCR
 from pydantic import BaseModel
 from typing import List, Optional
+from sqlalchemy.orm import Session
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+from sqlalchemy import text
+from ocr.product_key import normalize_product_key
+from db import get_db
+
+
+from db import get_db
+from ocr.product_key import normalize_product_key
+
 
 from ocr.receipt_parser import parse_receipt_text
 from ocr.category_model import (
@@ -30,7 +41,7 @@ class FeedbackPayload(BaseModel):
 # ----- ENDPOINT EXISTENT: OCR + PARSARE + CATEGORII -----
 
 @app.post("/ocr/receipt")
-async def ocr_receipt(file: UploadFile = File(...)):
+async def ocr_receipt(file: UploadFile = File(...), db: Session = Depends(get_db)):
     content = await file.read()
 
     # Run OCR
@@ -43,7 +54,7 @@ async def ocr_receipt(file: UploadFile = File(...)):
             lines.append(line[1][0])
 
     parsed = parse_receipt_text(lines)
-    parsed = add_categories_to_parsed_receipt(parsed)
+    parsed = add_categories_to_parsed_receipt(parsed, db=db)
     return parsed
 
 
@@ -75,18 +86,46 @@ async def list_categories():
 # ----- ENDPOINT NOU: FEEDBACK DE LA USER (CORECTĂRI DE CATEGORII) -----
 
 @app.post("/categories/feedback")
-async def submit_category_feedback(payload: FeedbackPayload):
-    """
-    Endpoint prin care frontend-ul trimite corecțiile userului.
-    Momentan doar logăm; ulterior vom salva în PostgreSQL.
-    """
-    for item in payload.items:
-        print(
-            f"[FEEDBACK] product='{item.product_name}' "
-            f"chosen_category='{item.chosen_category}' "
-            f"ocr_category='{item.ocr_category}' "
-            f"confidence={item.confidence}"
-        )
+async def submit_category_feedback(payload: FeedbackPayload, db: Session = Depends(get_db)):
+    stmt = text("""
+        insert into product_category_overrides (product_key, chosen_category, confirmations, updated_at)
+        values (:key, :cat, 1, now())
+        on conflict (product_key)
+        do update set
+            chosen_category = excluded.chosen_category,
+            confirmations = product_category_overrides.confirmations + 1,
+            updated_at = now()
+    """)
 
-    # TODO: aici, în viitor, salvăm în baza de date
-    return {"status": "ok", "items_received": len(payload.items)}
+    saved = 0
+    for item in payload.items:
+        key = normalize_product_key(item.product_name)
+        if not key:
+            continue
+
+        db.execute(stmt, {"key": key, "cat": item.chosen_category})
+        saved += 1
+
+        print(f"[FEEDBACK->DB] key='{key}' chosen_category='{item.chosen_category}'")
+
+    db.commit()
+    return {"status": "ok", "saved": saved}
+
+
+@app.get("/debug/override")
+def debug_override(name: str, db: Session = Depends(get_db)):
+    key = normalize_product_key(name)
+    row = db.execute(
+        text("""
+            select chosen_category, confirmations
+            from product_category_overrides
+            where product_key = :k
+        """),
+        {"k": key},
+    ).fetchone()
+
+    return {
+        "name": name,
+        "product_key": key,
+        "override": dict(row._mapping) if row else None
+    }
