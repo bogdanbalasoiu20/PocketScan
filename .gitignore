@@ -68,3 +68,12 @@ fastlane/report.xml
 fastlane/Preview.html
 fastlane/screenshots
 
+# Python backend
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Backend env
+backend/.env
+.env
