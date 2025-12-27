@@ -45,6 +45,7 @@ import com.example.pocketscan.viewmodel.OcrViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -85,13 +86,11 @@ fun CameraScreen(
                 .padding(padding)
         ) {
 
-            // preview
             CameraPreview(
                 controller = controller,
                 modifier = Modifier.fillMaxSize()
             )
 
-            // switch camera
             IconButton(
                 onClick = {
                     controller.cameraSelector =
@@ -104,7 +103,6 @@ fun CameraScreen(
                 Icon(Icons.Filled.Cameraswitch, contentDescription = "Switch camera")
             }
 
-            // bottom buttons
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -131,27 +129,37 @@ fun CameraScreen(
                 }
             }
 
-            // pending preview
-            pending?.let { p ->
+            pending?.let { bitmap ->
                 PendingPreview(
-                    bitmap = p,
+                    bitmap = bitmap,
                     onRetake = { viewModel.clearPending() },
                     onUse = {
                         scope.launch(Dispatchers.IO) {
-                            val ok = ocrVM.upload(p)
+                            val jpegBytes = bitmap.toJpegBytes()
+                            val saved = store.writeJpeg(jpegBytes)
+
+                            val result = ocrVM.processAndSaveReceipt(
+                                bitmap = bitmap,
+                                imageId = saved.id
+                            )
 
                             withContext(Dispatchers.Main) {
                                 viewModel.clearPending()
-                                if (ok) navController.navigate("results")
-                                else Toast.makeText(ctx, "OCR failed", Toast.LENGTH_SHORT).show()
+                                if (result != null) {
+                                    navController.navigate("results")
+                                } else {
+                                    Toast.makeText(ctx, "OCR failed", Toast.LENGTH_SHORT).show()
+                                }
                             }
                         }
+
                     }
                 )
             }
         }
     }
 }
+
 
 @Composable
 fun PendingPreview(
@@ -183,4 +191,11 @@ fun PendingPreview(
             }
         }
     }
+}
+
+
+fun Bitmap.toJpegBytes(): ByteArray {
+    val stream = ByteArrayOutputStream()
+    compress(Bitmap.CompressFormat.JPEG, 90, stream)
+    return stream.toByteArray()
 }

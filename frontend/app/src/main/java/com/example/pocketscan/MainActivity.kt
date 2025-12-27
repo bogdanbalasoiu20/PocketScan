@@ -26,6 +26,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.*
@@ -35,6 +37,8 @@ import com.example.pocketscan.camera.PhotoBottomSheetContent
 import com.example.pocketscan.image.ImageNormalize
 import com.example.pocketscan.results.ResultContainer
 import com.example.pocketscan.storage.TempImageStoreImpl
+import com.example.pocketscan.storage.db.DatabaseProvider
+import com.example.pocketscan.storage.repository.ReceiptRepository
 import com.example.pocketscan.ui.camera.CameraScreen
 import com.example.pocketscan.ui.camera.ScanPermissionScreen
 import com.example.pocketscan.ui.results.ReceiptResultScreen
@@ -54,6 +58,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         store = TempImageStoreImpl(this)
 
+        val db = DatabaseProvider.get(this)
+        val receiptRepo = ReceiptRepository(db.receiptDao())
+
         setContent {
             PocketScanTheme {
 
@@ -64,10 +71,19 @@ class MainActivity : ComponentActivity() {
                     return@PocketScanTheme
                 }
 
-                // GLOBAL ViewModels
-                val ocrVM: OcrViewModel = viewModel()
-                val cameraVM: MainViewModel = viewModel()
+                LaunchedEffect(Unit) {
+                    receiptRepo.getHistory()
+                }
 
+                val ocrVM: OcrViewModel = viewModel(
+                    factory = object : ViewModelProvider.Factory {
+                        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                            return OcrViewModel(receiptRepo) as T
+                        }
+                    }
+                )
+
+                val cameraVM: MainViewModel = viewModel()
                 val nav = rememberNavController()
 
                 NavHost(
