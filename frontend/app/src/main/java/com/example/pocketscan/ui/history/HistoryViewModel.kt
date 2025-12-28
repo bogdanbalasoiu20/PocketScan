@@ -18,6 +18,9 @@ class HistoryViewModel(
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery = _searchQuery.asStateFlow()
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing = _isRefreshing.asStateFlow()
+
 
     init {
         load()
@@ -30,6 +33,8 @@ class HistoryViewModel(
     fun load() {
         viewModelScope.launch(Dispatchers.IO) {
             try {
+                _isRefreshing.value = true
+
                 val receipts = dao.getAllReceipts()
                     .sortedByDescending { it.createdAt }
 
@@ -66,7 +71,12 @@ class HistoryViewModel(
                     _state.value =
                         HistoryState.Error("Eroare la încărcarea istoricului")
                 }
+            } finally {
+                withContext(Dispatchers.Main) {
+                    _isRefreshing.value = false
+                }
             }
         }
     }
+
 }
