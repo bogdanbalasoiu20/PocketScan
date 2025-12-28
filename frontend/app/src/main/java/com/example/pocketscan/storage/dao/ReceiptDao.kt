@@ -8,8 +8,6 @@ import com.example.pocketscan.storage.model.CategoryTotal
 @Dao
 interface ReceiptDao {
 
-    // --- INSERTS ---
-
     @Insert
     suspend fun insertReceipt(receipt: ReceiptEntity): Long
 
@@ -25,7 +23,6 @@ interface ReceiptDao {
         insertItems(items.map { it.copy(receiptId = receiptId) })
     }
 
-    // --- READ ---
 
     @Query("SELECT * FROM receipts ORDER BY createdAt DESC")
     suspend fun getAllReceipts(): List<ReceiptEntity>
@@ -36,4 +33,24 @@ interface ReceiptDao {
         GROUP BY category
     """)
     suspend fun sumByCategory(): List<CategoryTotal>
+
+
+    @Query("""
+        SELECT COUNT(*) FROM receipt_items
+        WHERE receiptId = :receiptId
+    """)
+    suspend fun countItems(receiptId: Long): Long
+
+    @Query("SELECT * FROM receipts WHERE id = :id")
+    suspend fun getReceiptById(id: Long): ReceiptEntity
+
+    @Query("UPDATE receipts SET merchant = :merchant WHERE id = :id")
+    suspend fun updateMerchant(id: Long, merchant: String)
+
+    @Query("""
+    SELECT * FROM receipt_items
+    WHERE receiptId = :receiptId
+""")
+    suspend fun getItemsForReceipt(receiptId: Long): List<ReceiptItemEntity>
+
 }

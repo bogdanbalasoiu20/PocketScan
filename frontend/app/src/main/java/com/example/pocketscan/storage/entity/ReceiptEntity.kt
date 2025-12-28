@@ -11,6 +11,7 @@ data class ReceiptEntity(
     val createdAt: Long,
     val totalAmount: Double,
 
-    // referință către TempImageStore (id-ul imaginii)
+    val merchant: String = "",
     val imageId: String?
 )
+
