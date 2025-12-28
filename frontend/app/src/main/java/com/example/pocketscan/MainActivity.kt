@@ -126,8 +126,10 @@ class MainActivity : ComponentActivity() {
                             dao = DatabaseProvider
                                 .get(this@MainActivity)
                                 .receiptDao(),
+                            imageStore = store,
                             onBack = { navController.popBackStack() }
                         )
+
                     }
                 }
             }
