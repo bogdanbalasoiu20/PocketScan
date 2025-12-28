@@ -3,9 +3,11 @@ package com.example.pocketscan.ui.history
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.pocketscan.storage.dao.ReceiptDao
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class HistoryViewModel(
     private val dao: ReceiptDao
@@ -15,6 +17,7 @@ class HistoryViewModel(
     val state = _state.asStateFlow()
 
     private val _searchQuery = MutableStateFlow("")
+    val searchQuery = _searchQuery.asStateFlow()
 
     init {
         load()
@@ -22,11 +25,10 @@ class HistoryViewModel(
 
     fun onSearch(query: String) {
         _searchQuery.value = query
-        load()
     }
 
     fun load() {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             try {
                 val receipts = dao.getAllReceipts()
                     .sortedByDescending { it.createdAt }
@@ -35,29 +37,36 @@ class HistoryViewModel(
                     it.merchant.contains(_searchQuery.value, ignoreCase = true)
                 }
 
-                if (filtered.isEmpty()) {
-                    _state.value = HistoryState.Empty
-                } else {
-                    _state.value = HistoryState.Success(
-                        filtered.map { receipt ->
-                            HistoryUiItem(
-                                id = receipt.id,
-                                date = receipt.createdAt,
-                                total = receipt.totalAmount,
-                                itemCount = dao.countItems(receipt.id),
-                                merchant = if (receipt.merchant.isBlank())
-                                    "Merchant necunoscut"
-                                else
-                                    receipt.merchant
-                            )
-                        }
-                    )
+                val newState =
+                    if (filtered.isEmpty()) {
+                        HistoryState.Empty
+                    } else {
+                        HistoryState.Success(
+                            filtered.map { receipt ->
+                                HistoryUiItem(
+                                    id = receipt.id,
+                                    date = receipt.createdAt,
+                                    total = receipt.totalAmount,
+                                    itemCount = dao.countItems(receipt.id),
+                                    merchant = if (receipt.merchant.isBlank())
+                                        "Merchant necunoscut"
+                                    else
+                                        receipt.merchant
+                                )
+                            }
+                        )
+                    }
 
+                withContext(Dispatchers.Main) {
+                    _state.value = newState
                 }
+
             } catch (e: Exception) {
-                _state.value = HistoryState.Error("Eroare la încărcarea istoricului")
+                withContext(Dispatchers.Main) {
+                    _state.value =
+                        HistoryState.Error("Eroare la încărcarea istoricului")
+                }
             }
         }
     }
 }
-

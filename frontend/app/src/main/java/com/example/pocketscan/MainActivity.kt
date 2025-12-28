@@ -1,53 +1,33 @@
 package com.example.pocketscan
 
 import android.Manifest
-import android.content.Context
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
 import android.os.Bundle
-import android.util.Log
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.camera.core.*
-import androidx.camera.view.CameraController
-import androidx.camera.view.LifecycleCameraController
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Cameraswitch
-import androidx.compose.material.icons.filled.Photo
-import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavController
+import androidx.navigation.NavType
 import androidx.navigation.compose.*
-import com.example.pocketscan.camera.CameraPreview
+import androidx.navigation.navArgument
 import com.example.pocketscan.camera.MainViewModel
-import com.example.pocketscan.camera.PhotoBottomSheetContent
-import com.example.pocketscan.image.ImageNormalize
-import com.example.pocketscan.results.ResultContainer
 import com.example.pocketscan.storage.TempImageStoreImpl
 import com.example.pocketscan.storage.db.DatabaseProvider
 import com.example.pocketscan.storage.repository.ReceiptRepository
 import com.example.pocketscan.ui.camera.CameraScreen
 import com.example.pocketscan.ui.camera.ScanPermissionScreen
-import com.example.pocketscan.ui.results.ReceiptResultScreen
+import com.example.pocketscan.ui.history.HistoryListScreen
+import com.example.pocketscan.ui.history.HistoryViewModel
+import com.example.pocketscan.ui.receiptDetails.ReceiptDetailsScreen
 import com.example.pocketscan.ui.theme.PocketScanTheme
+import com.example.pocketscan.ui.welcome.WelcomeScreen
 import com.example.pocketscan.viewmodel.OcrViewModel
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-
+import com.example.pocketscan.results.ResultContainer
 
 @OptIn(ExperimentalMaterial3Api::class)
 class MainActivity : ComponentActivity() {
@@ -64,17 +44,14 @@ class MainActivity : ComponentActivity() {
         setContent {
             PocketScanTheme {
 
-                // permission
+                // Camera permission
                 var permissionPassed by remember { mutableStateOf(hasRequiredPermissions()) }
                 if (!permissionPassed) {
                     ScanPermissionScreen(onGranted = { permissionPassed = true })
                     return@PocketScanTheme
                 }
 
-                LaunchedEffect(Unit) {
-                    receiptRepo.getHistory()
-                }
-
+                // --- ViewModels (CREATED ONCE) ---
                 val ocrVM: OcrViewModel = viewModel(
                     factory = object : ViewModelProvider.Factory {
                         override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -84,17 +61,31 @@ class MainActivity : ComponentActivity() {
                 )
 
                 val cameraVM: MainViewModel = viewModel()
-                val nav = rememberNavController()
+
+                val historyVM = remember {
+                    HistoryViewModel(
+                        DatabaseProvider.get(this@MainActivity).receiptDao()
+                    )
+                }
+
+                val navController = rememberNavController()
 
                 NavHost(
-                    navController = nav,
-                    startDestination = "camera"
+                    navController = navController,
+                    startDestination = "welcome"
                 ) {
+
+                    composable("welcome") {
+                        WelcomeScreen(
+                            onScanClick = { navController.navigate("camera") },
+                            onHistoryClick = { navController.navigate("history") }
+                        )
+                    }
 
                     composable("camera") {
                         CameraScreen(
                             store = store,
-                            navController = nav,
+                            navController = navController,
                             viewModel = cameraVM,
                             ocrVM = ocrVM
                         )
@@ -107,20 +98,47 @@ class MainActivity : ComponentActivity() {
                         ResultContainer(
                             loading = loading,
                             result = result,
-                            onBack = { nav.popBackStack() },
+                            onBack = { navController.popBackStack() },
                             viewModel = ocrVM
+                        )
+                    }
+
+                    // HISTORY — FOLOSEȘTE ACELAȘI VM
+                    composable("history") {
+                        HistoryListScreen(
+                            viewModel = historyVM,
+                            onOpenReceipt = { id ->
+                                navController.navigate("receiptDetails/$id")
+                            }
+                        )
+                    }
+
+                    composable(
+                        route = "receiptDetails/{id}",
+                        arguments = listOf(
+                            navArgument("id") { type = NavType.LongType }
+                        )
+                    ) { backStackEntry ->
+                        val receiptId = backStackEntry.arguments!!.getLong("id")
+
+                        ReceiptDetailsScreen(
+                            receiptId = receiptId,
+                            dao = DatabaseProvider
+                                .get(this@MainActivity)
+                                .receiptDao(),
+                            onBack = { navController.popBackStack() }
                         )
                     }
                 }
             }
         }
+
     }
 
     private fun hasRequiredPermissions(): Boolean {
         return ContextCompat.checkSelfPermission(
-            applicationContext, Manifest.permission.CAMERA
+            applicationContext,
+            Manifest.permission.CAMERA
         ) == PackageManager.PERMISSION_GRANTED
     }
 }
-
-

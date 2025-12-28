@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
 import okhttp3.ResponseBody
 
 class OcrViewModel(
-    private val receiptRepository: ReceiptRepository   // ⬅️ NOU
+    private val receiptRepository: ReceiptRepository
 ) : ViewModel() {
 
     private val service = ApiClient.retrofit.create(OcrService::class.java)
@@ -31,10 +31,7 @@ class OcrViewModel(
     private fun ResponseBody?.safeString(): String =
         try { this?.string().orEmpty() } catch (_: Exception) { "" }
 
-    /**
-     * EXISTENT – NU îl schimbăm
-     * Face OCR și setează StateFlow-urile.
-     */
+
     suspend fun upload(bitmap: Bitmap): Boolean {
         _loading.value = true
         _ocrResult.value = null
@@ -63,10 +60,7 @@ class OcrViewModel(
         }
     }
 
-    /**
-     * NOU – STRICT pentru local storage (Task 46–47)
-     * NU afectează UI-ul existent.
-     */
+
     suspend fun processAndSaveReceipt(
         bitmap: Bitmap,
         imageId: String
