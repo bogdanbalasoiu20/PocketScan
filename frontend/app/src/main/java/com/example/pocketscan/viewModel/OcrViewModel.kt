@@ -9,6 +9,7 @@ import com.example.pocketscan.network.OcrService
 import com.example.pocketscan.network.bitmapToMultipart
 import com.example.pocketscan.network.dto.CategoryCorrection
 import com.example.pocketscan.network.dto.CategoryCorrectionsRequest
+import com.example.pocketscan.network.dto.OcrItem
 import com.example.pocketscan.network.dto.OcrResponse
 import com.example.pocketscan.storage.repository.ReceiptRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -98,15 +99,24 @@ class OcrViewModel(
         return if (success) _ocrResult.value else null
     }
 
-    suspend fun saveCurrentReceipt(imageId: String): Boolean {
+    suspend fun saveCurrentReceipt(
+        imageId: String,
+        items: List<OcrItem>
+    ): Boolean {
         val result = _ocrResult.value ?: return false
 
+        val updatedResult = result.copy(
+            items = items
+        )
+
         receiptRepository.saveOcrResult(
-            ocr = result,
+            ocr = updatedResult,
             imageId = imageId
         )
+
         return true
     }
+
 
 
 }

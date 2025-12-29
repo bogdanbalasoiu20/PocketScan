@@ -35,14 +35,18 @@ fun ResultContainer(
                 data = result,
                 onBack = onBack,
 
-                onSaveReceipt = {
-                    viewModel.saveCurrentReceipt(imageId)
+                onSaveReceipt = { items ->
+                    viewModel.saveCurrentReceipt(
+                        imageId = imageId,
+                        items = items
+                    )
                 },
 
                 onSaveCorrections = { corrections ->
                     viewModel.submitCorrections(corrections)
                 }
             )
+
         }
 
 

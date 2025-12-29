@@ -2,9 +2,13 @@ package com.example.pocketscan.ui.results
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.pocketscan.network.dto.OcrResponse
 import com.example.pocketscan.network.dto.OcrItem
@@ -18,11 +22,21 @@ fun ReceiptResultScreen(
     data: OcrResponse,
     onBack: () -> Unit,
 
-    onSaveReceipt: suspend () -> Boolean,
+    onSaveReceipt: suspend (List<OcrItem>) -> Boolean,
+
 
     onSaveCorrections: suspend (List<CategoryCorrection>) -> Boolean
 ) {
-    val itemsToReview = remember(data) { data.items.filter { it.needs_review } }
+    var editedItems by remember(data) {
+        mutableStateOf(data.items)
+    }
+
+    var itemBeingEdited by remember { mutableStateOf<OcrItem?>(null) }
+
+    val itemsToReview = remember(editedItems) {
+        editedItems.filter { it.needs_review }
+    }
+
 
     val edits = remember(data) { mutableStateMapOf<String, String>() }
     val scope = rememberCoroutineScope()
@@ -60,7 +74,7 @@ fun ReceiptResultScreen(
                                 )
                             }
 
-                            val savedLocally = onSaveReceipt()
+                            val savedLocally = onSaveReceipt(editedItems)
 
                             val correctionsOk =
                                 if (corrections.isNotEmpty())
@@ -110,21 +124,37 @@ fun ReceiptResultScreen(
 
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(
-                        count = data.items.size,
-                        key = { idx -> data.items[idx].name }
+                        count = editedItems.size,
+                        key = { idx -> editedItems[idx].name }
                     ) { i ->
-                        val item = data.items[i]
+                        val item = editedItems[i]
                         val editable = item.category_confidence < 0.55
 
                         ReviewableItemCard(
                             item = item,
                             editable = editable,
+                            onEdit = { itemBeingEdited = it },
                             onCategorySelected = { category ->
                                 edits[item.name] = category
                             }
                         )
                     }
                 }
+
+
+                itemBeingEdited?.let { item ->
+                    EditOcrItemDialog(
+                        item = item,
+                        onDismiss = { itemBeingEdited = null },
+                        onSave = { updated ->
+                            editedItems = editedItems.map {
+                                if (it.name == item.name) updated else it
+                            }
+                            itemBeingEdited = null
+                        }
+                    )
+                }
+
             }
         }
     }
@@ -135,6 +165,7 @@ fun ReceiptResultScreen(
 fun ReviewableItemCard(
     item: OcrItem,
     editable: Boolean,
+    onEdit: (OcrItem) -> Unit,
     onCategorySelected: (String) -> Unit
 )
 {
@@ -152,7 +183,25 @@ fun ReviewableItemCard(
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp)) {
-            Text(item.name, style = MaterialTheme.typography.titleMedium)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = item.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                IconButton(onClick = { onEdit(item) }) {
+                    Icon(Icons.Default.Edit, contentDescription = "Edit product")
+                }
+            }
+
+
             Text("Qty: ${item.qty}")
             Text("Unit price: ${item.unit_price}")
             Text("Total: ${item.total_price}")
