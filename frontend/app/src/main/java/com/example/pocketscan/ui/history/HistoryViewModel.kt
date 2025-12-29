@@ -9,6 +9,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+
+enum class DateFilter {
+    ALL,
+    LAST_7_DAYS,
+    LAST_30_DAYS,
+    EXACT_DATE
+}
+
+
 class HistoryViewModel(
     private val dao: ReceiptDao
 ) : ViewModel() {
@@ -20,6 +29,12 @@ class HistoryViewModel(
     val searchQuery = _searchQuery.asStateFlow()
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing = _isRefreshing.asStateFlow()
+    private val _dateFilter = MutableStateFlow(DateFilter.ALL)
+    val dateFilter = _dateFilter.asStateFlow()
+    private val _selectedDate = MutableStateFlow<Long?>(null)
+    val selectedDate = _selectedDate.asStateFlow()
+
+
 
 
     init {
@@ -30,6 +45,25 @@ class HistoryViewModel(
         _searchQuery.value = query
     }
 
+    fun onDateFilterChange(filter: DateFilter) {
+        _dateFilter.value = filter
+
+        if (filter != DateFilter.EXACT_DATE) {
+            _selectedDate.value = null
+        }
+
+        load()
+    }
+
+
+    fun onExactDateSelected(dateMillis: Long) {
+        _selectedDate.value = dateMillis
+        _dateFilter.value = DateFilter.EXACT_DATE
+        load()
+    }
+
+
+
     fun load() {
         viewModelScope.launch(Dispatchers.IO) {
             try {
@@ -38,14 +72,38 @@ class HistoryViewModel(
                 val receipts = dao.getAllReceipts()
                     .sortedByDescending { it.createdAt }
 
-                val filtered = receipts.filter {
-                    it.merchant.contains(_searchQuery.value, ignoreCase = true)
-                }
+                val now = System.currentTimeMillis()
+
+                val filtered = receipts
+                    .filter {
+                        it.merchant.contains(_searchQuery.value, ignoreCase = true)
+                    }
+                    .filter {
+                        when (_dateFilter.value) {
+                            DateFilter.ALL -> true
+
+                            DateFilter.LAST_7_DAYS ->
+                                it.createdAt >= now - 7L * 24 * 60 * 60 * 1000
+
+                            DateFilter.LAST_30_DAYS ->
+                                it.createdAt >= now - 30L * 24 * 60 * 60 * 1000
+
+                            DateFilter.EXACT_DATE -> {
+                                val startOfDay = _selectedDate.value ?: return@filter true
+                                val endOfDay = startOfDay + 24L * 60 * 60 * 1000
+                                it.createdAt in startOfDay until endOfDay
+                            }
+                        }
+                    }
+
+
 
                 val newState =
-                    if (filtered.isEmpty()) {
+                    if (receipts.isEmpty()) {
+                        // DB chiar nu are bonuri
                         HistoryState.Empty
                     } else {
+                        // Avem DB, dar filtrarea poate da 0 rezultate
                         HistoryState.Success(
                             filtered.map { receipt ->
                                 HistoryUiItem(
@@ -61,6 +119,7 @@ class HistoryViewModel(
                             }
                         )
                     }
+
 
                 withContext(Dispatchers.Main) {
                     _state.value = newState
