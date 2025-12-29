@@ -17,6 +17,9 @@ import kotlinx.coroutines.launch
 fun ReceiptResultScreen(
     data: OcrResponse,
     onBack: () -> Unit,
+
+    onSaveReceipt: suspend () -> Boolean,
+
     onSaveCorrections: suspend (List<CategoryCorrection>) -> Boolean
 ) {
     val itemsToReview = remember(data) { data.items.filter { it.needs_review } }
@@ -35,34 +38,51 @@ fun ReceiptResultScreen(
             )
         },
         bottomBar = {
-            if (itemsToReview.isNotEmpty()) {
-                Column(Modifier.padding(16.dp)) {
-                    if (saveMessage != null) {
-                        Text(saveMessage!!, style = MaterialTheme.typography.bodyMedium)
-                        Spacer(Modifier.height(8.dp))
-                    }
+            Column(Modifier.padding(16.dp)) {
 
-                    Button(
-                        onClick = {
-                            scope.launch {
-                                saving = true
-                                saveMessage = null
+                if (saveMessage != null) {
+                    Text(saveMessage!!, style = MaterialTheme.typography.bodyMedium)
+                    Spacer(Modifier.height(8.dp))
+                }
 
-                                val corrections = itemsToReview.mapNotNull { item ->
-                                    val chosen = edits[item.name] ?: item.category ?: ""
-                                    if (chosen.isBlank()) null else CategoryCorrection(product_name = item.name, chosen_category = chosen)
-                                }
+                Button(
+                    onClick = {
+                        scope.launch {
+                            saving = true
+                            saveMessage = null
 
-                                val ok = onSaveCorrections(corrections)
-                                saveMessage = if (ok) "Corecțiile au fost salvate." else "Nu s-au putut salva corecțiile."
-                                saving = false
+                            val corrections = itemsToReview.mapNotNull { item ->
+                                val chosen = edits[item.name] ?: item.category ?: ""
+                                if (chosen.isBlank()) null
+                                else CategoryCorrection(
+                                    product_name = item.name,
+                                    chosen_category = chosen
+                                )
                             }
-                        },
-                        enabled = !saving,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        if (saving) Text("Se salvează...") else Text("Salvează")
-                    }
+
+                            val savedLocally = onSaveReceipt()
+
+                            val correctionsOk =
+                                if (corrections.isNotEmpty())
+                                    onSaveCorrections(corrections)
+                                else true
+
+                            saving = false
+
+                            saveMessage = when {
+                                savedLocally && correctionsOk ->
+                                    "Bonul a fost salvat. Mulțumim pentru feedback!"
+                                savedLocally && !correctionsOk ->
+                                    "Bonul a fost salvat, dar corecțiile nu au putut fi trimise."
+                                else ->
+                                    "Bonul NU a putut fi salvat."
+                            }
+                        }
+                    },
+                    enabled = !saving,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    if (saving) Text("Se salvează...") else Text("Salvează")
                 }
             }
         }
@@ -82,7 +102,10 @@ fun ReceiptResultScreen(
                     style = MaterialTheme.typography.bodyLarge
                 )
             } else {
-                Text("Produse care au nevoie de verificare:", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Produse care au nevoie de verificare:",
+                    style = MaterialTheme.typography.titleMedium
+                )
                 Spacer(Modifier.height(8.dp))
 
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {

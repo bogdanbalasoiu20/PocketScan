@@ -97,10 +97,12 @@ class MainActivity : ComponentActivity() {
                         composable("results") {
                             val result by ocrVM.ocrResult.collectAsState()
                             val loading by ocrVM.loading.collectAsState()
+                            val imageId by ocrVM.currentImageId.collectAsState()
 
                             ResultContainer(
                                 loading = loading,
                                 result = result,
+                                imageId = imageId ?: return@composable,
                                 onBack = { navController.popBackStack() },
                                 viewModel = ocrVM
                             )

@@ -16,6 +16,7 @@ import com.example.pocketscan.viewmodel.OcrViewModel
 fun ResultContainer(
     loading: Boolean,
     result: OcrResponse?,
+    imageId: String,
     onBack: () -> Unit,
     viewModel: OcrViewModel
 ) {
@@ -33,11 +34,17 @@ fun ResultContainer(
             ReceiptResultScreen(
                 data = result,
                 onBack = onBack,
+
+                onSaveReceipt = {
+                    viewModel.saveCurrentReceipt(imageId)
+                },
+
                 onSaveCorrections = { corrections ->
                     viewModel.submitCorrections(corrections)
                 }
             )
         }
+
 
         else -> {
             Box(

@@ -137,11 +137,10 @@ fun CameraScreen(
                         scope.launch(Dispatchers.IO) {
                             val jpegBytes = bitmap.toJpegBytes()
                             val saved = store.writeJpeg(jpegBytes)
+                            ocrVM.setCurrentImageId(saved.id)
 
-                            val result = ocrVM.processAndSaveReceipt(
-                                bitmap = bitmap,
-                                imageId = saved.id
-                            )
+
+                            val result = ocrVM.processReceipt(bitmap)
 
                             withContext(Dispatchers.Main) {
                                 viewModel.clearPending()
@@ -152,8 +151,8 @@ fun CameraScreen(
                                 }
                             }
                         }
-
                     }
+
                 )
             }
         }

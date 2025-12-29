@@ -28,6 +28,14 @@ class OcrViewModel(
     private val _loading = MutableStateFlow(false)
     val loading = _loading.asStateFlow()
 
+    private val _currentImageId = MutableStateFlow<String?>(null)
+    val currentImageId = _currentImageId.asStateFlow()
+
+    fun setCurrentImageId(id: String) {
+        _currentImageId.value = id
+    }
+
+
     private fun ResponseBody?.safeString(): String =
         try { this?.string().orEmpty() } catch (_: Exception) { "" }
 
@@ -61,24 +69,6 @@ class OcrViewModel(
     }
 
 
-    suspend fun processAndSaveReceipt(
-        bitmap: Bitmap,
-        imageId: String
-    ): OcrResponse? {
-        val success = upload(bitmap)
-        if (!success) return null
-
-        val result = _ocrResult.value
-        if (result != null) {
-            receiptRepository.saveOcrResult(
-                ocr = result,
-                imageId = imageId
-            )
-        }
-        return result
-    }
-
-
     /**
      * EXISTENT – feedback AI
      */
@@ -102,4 +92,21 @@ class OcrViewModel(
             false
         }
     }
+
+    suspend fun processReceipt(bitmap: Bitmap): OcrResponse? {
+        val success = upload(bitmap)
+        return if (success) _ocrResult.value else null
+    }
+
+    suspend fun saveCurrentReceipt(imageId: String): Boolean {
+        val result = _ocrResult.value ?: return false
+
+        receiptRepository.saveOcrResult(
+            ocr = result,
+            imageId = imageId
+        )
+        return true
+    }
+
+
 }
