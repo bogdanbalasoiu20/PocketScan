@@ -5,9 +5,10 @@ import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -29,29 +30,30 @@ import com.example.pocketscan.ui.welcome.WelcomeScreen
 import com.example.pocketscan.viewmodel.OcrViewModel
 import com.example.pocketscan.results.ResultContainer
 
-@OptIn(ExperimentalMaterial3Api::class)
 class MainActivity : ComponentActivity() {
 
     private lateinit var store: TempImageStoreImpl
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         store = TempImageStoreImpl(this)
 
         val db = DatabaseProvider.get(this)
-        val receiptRepo = ReceiptRepository(db.receiptDao())
+        val receiptDao = db.receiptDao()
+        val receiptRepo = ReceiptRepository(receiptDao)
 
         setContent {
             PocketScanTheme {
 
-                // Camera permission
+                // 🔐 Camera permission
                 var permissionPassed by remember { mutableStateOf(hasRequiredPermissions()) }
                 if (!permissionPassed) {
                     ScanPermissionScreen(onGranted = { permissionPassed = true })
                     return@PocketScanTheme
                 }
 
-                // --- ViewModels (CREATED ONCE) ---
+                // --- ViewModels ---
                 val ocrVM: OcrViewModel = viewModel(
                     factory = object : ViewModelProvider.Factory {
                         override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -63,78 +65,76 @@ class MainActivity : ComponentActivity() {
                 val cameraVM: MainViewModel = viewModel()
 
                 val historyVM = remember {
-                    HistoryViewModel(
-                        DatabaseProvider.get(this@MainActivity).receiptDao()
-                    )
+                    HistoryViewModel(receiptDao)
                 }
 
                 val navController = rememberNavController()
 
-                NavHost(
-                    navController = navController,
-                    startDestination = "welcome"
-                ) {
+                Scaffold { padding ->
 
-                    composable("welcome") {
-                        WelcomeScreen(
-                            onScanClick = { navController.navigate("camera") },
-                            onHistoryClick = { navController.navigate("history") }
-                        )
-                    }
+                    NavHost(
+                        navController = navController,
+                        startDestination = "welcome",
+                        modifier = Modifier.padding(padding)
+                    ) {
 
-                    composable("camera") {
-                        CameraScreen(
-                            store = store,
-                            navController = navController,
-                            viewModel = cameraVM,
-                            ocrVM = ocrVM
-                        )
-                    }
+                        composable("welcome") {
+                            WelcomeScreen(
+                                onScanClick = { navController.navigate("camera") },
+                                onHistoryClick = { navController.navigate("history") }
+                            )
+                        }
 
-                    composable("results") {
-                        val result by ocrVM.ocrResult.collectAsState()
-                        val loading by ocrVM.loading.collectAsState()
+                        composable("camera") {
+                            CameraScreen(
+                                store = store,
+                                navController = navController,
+                                viewModel = cameraVM,
+                                ocrVM = ocrVM
+                            )
+                        }
 
-                        ResultContainer(
-                            loading = loading,
-                            result = result,
-                            onBack = { navController.popBackStack() },
-                            viewModel = ocrVM
-                        )
-                    }
+                        composable("results") {
+                            val result by ocrVM.ocrResult.collectAsState()
+                            val loading by ocrVM.loading.collectAsState()
 
-                    // HISTORY — FOLOSEȘTE ACELAȘI VM
-                    composable("history") {
-                        HistoryListScreen(
-                            viewModel = historyVM,
-                            onOpenReceipt = { id ->
-                                navController.navigate("receiptDetails/$id")
-                            }
-                        )
-                    }
+                            ResultContainer(
+                                loading = loading,
+                                result = result,
+                                onBack = { navController.popBackStack() },
+                                viewModel = ocrVM
+                            )
+                        }
 
-                    composable(
-                        route = "receiptDetails/{id}",
-                        arguments = listOf(
-                            navArgument("id") { type = NavType.LongType }
-                        )
-                    ) { backStackEntry ->
-                        val receiptId = backStackEntry.arguments!!.getLong("id")
+                        composable("history") {
+                            HistoryListScreen(
+                                viewModel = historyVM,
+                                onOpenReceipt = { id ->
+                                    navController.navigate("receiptDetails/$id")
+                                }
+                            )
+                        }
 
-                        ReceiptDetailsScreen(
-                            receiptId = receiptId,
-                            dao = DatabaseProvider
-                                .get(this@MainActivity)
-                                .receiptDao(),
-                            imageStore = store,
-                            onBack = { navController.popBackStack() }
-                        )
+                        composable(
+                            route = "receiptDetails/{id}",
+                            arguments = listOf(
+                                navArgument("id") { type = NavType.LongType }
+                            )
+                        ) { backStackEntry ->
+                            val receiptId =
+                                backStackEntry.arguments!!.getLong("id")
 
+                            ReceiptDetailsScreen(
+                                receiptId = receiptId,
+                                dao = receiptDao,
+                                imageStore = store,
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
                     }
                 }
             }
         }
-
     }
 
     private fun hasRequiredPermissions(): Boolean {

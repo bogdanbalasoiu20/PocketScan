@@ -44,7 +44,7 @@ fun ReceiptDetailsScreen(
     )
     val image by vm.image.collectAsState()
 
-    // ⭐ STATE pentru fullscreen
+
     var showImageFullscreen by remember { mutableStateOf(false) }
 
     Column(Modifier.padding(16.dp)) {
@@ -54,12 +54,7 @@ fun ReceiptDetailsScreen(
         }
 
         receipt?.let {
-            OutlinedTextField(
-                value = it.merchant,
-                onValueChange = vm::updateMerchant,
-                label = { Text("Merchant") },
-                modifier = Modifier.fillMaxWidth()
-            )
+
 
             Spacer(Modifier.height(12.dp))
 
@@ -73,7 +68,7 @@ fun ReceiptDetailsScreen(
             Spacer(Modifier.height(16.dp))
         }
 
-        // 🖼️ Imagine mică (clickable)
+        //Imagine mică (clickable)
         image?.let { bitmap ->
             Image(
                 bitmap = bitmap.asImageBitmap(),
@@ -96,7 +91,7 @@ fun ReceiptDetailsScreen(
         }
     }
 
-    // 🖥️ FULLSCREEN IMAGE
+    //FULLSCREEN IMAGE
     if (showImageFullscreen && image != null) {
         Dialog(onDismissRequest = { showImageFullscreen = false }) {
             Box(
