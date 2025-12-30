@@ -43,6 +43,11 @@ fun ReceiptResultScreen(
 
     var saving by remember { mutableStateOf(false) }
     var saveMessage by remember { mutableStateOf<String?>(null) }
+    val itemKeys = remember(editedItems) {
+        editedItems.mapIndexed { index, item ->
+            "${item.name}_${item.qty}_${item.unit_price}_$index"
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -125,7 +130,7 @@ fun ReceiptResultScreen(
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(
                         count = editedItems.size,
-                        key = { idx -> editedItems[idx].name }
+                        key = { idx -> itemKeys[idx] }
                     ) { i ->
                         val item = editedItems[i]
                         val editable = item.category_confidence < 0.55
