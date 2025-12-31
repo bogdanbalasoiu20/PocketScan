@@ -1,16 +1,23 @@
 import re
 from typing import List, Dict, Any
+from ocr.merchant_extractor import extract_merchant
+
 
 EXCLUDED_KEYWORDS = [
     "tva", "cash", "rest", "bon", "fiscal",
     "casa", "card", "lei", "ron", "achitat", "plata", "cod", "oras",
     "client", "nume", "factura", "cui", "cif", "pos", "z:", "data",
     "nr.amef", "c.i.f", "id", "bf:", "bf.", "ejtrz", "cod identificare fiscala",
-    "casier", "numar tranzactie", "valoare", "alte taxe", "c.u.i","srl","s.r.l."
+    "casier", "numar tranzactie", "valoare", "alte taxe", "c.u.i","srl","s.r.l.","s.r.l",
+    "timbru verde","tvainclus","tva inclus","tva.inclus","tva.inclus",
+    "multumim","va multumim","o zi buna","o zi buna!","va mai asteptam","discount",
+    "reducere","redus","promo","promotie","oferta","lel","s.a." ,"romania","s.a",
+
 
     # excluderi speciale pentru adresă
-    "bloc", "parter", "scara", "etaj", "str.","b-dul","bulevardul","aleea","nr."
-    "municipiul","orasul","judetul","sector","judet","mun","mun.","cladire","cladirea"
+    "bloc", "parter", "scara", "etaj", "str.","b-dul","bulevardul","aleea","nr.",
+    "municipiul","orasul","judetul","sector","judet","mun","mun.","cladire","cladirea","sat",
+    "comuna","localitatea","dn"
 ]
 
 PRICE_REGEX = re.compile(r"\d+[.,]\d+")
@@ -42,6 +49,8 @@ def parse_receipt_text(lines: List[str]) -> Dict[str, Any]:
     pending_price = None
     prev_name = None
     stop_products = False
+    
+    merchant = extract_merchant(lines[:15])
 
     # detectăm data
     date = None
@@ -54,7 +63,7 @@ def parse_receipt_text(lines: List[str]) -> Dict[str, Any]:
     for i, line in enumerate(lines):
         clean = line.strip()
         lower = clean.lower()
-
+        
         # STOP la TOTAL sau SUBTOTAL
         if lower.startswith("total") or lower.startswith("subtotal"):
             stop_products = True
@@ -129,5 +138,6 @@ def parse_receipt_text(lines: List[str]) -> Dict[str, Any]:
     return {
         "items": items,
         "date": date,
-        "raw_lines": lines
+        "raw_lines": lines,
+        "merchant": merchant
     }
