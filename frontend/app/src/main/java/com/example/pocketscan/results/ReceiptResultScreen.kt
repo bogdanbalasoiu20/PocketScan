@@ -112,7 +112,16 @@ fun ReceiptResultScreen(
                 .padding(16.dp)
                 .fillMaxSize()
         ) {
-            Text("Date: ${data.date ?: "Unknown"}")
+            if (!data.merchant.isNullOrBlank()) {
+                Text(
+                    text = "Magazin: ${data.merchant}",
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Spacer(Modifier.height(8.dp))
+            }
+
+
+            Text("Data: ${data.date ?: "Unknown"}")
             Spacer(Modifier.height(16.dp))
 
             if (itemsToReview.isEmpty()) {

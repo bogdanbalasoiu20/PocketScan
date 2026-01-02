@@ -16,6 +16,7 @@ class ReceiptRepository(
         val receipt = ReceiptEntity(
             createdAt = System.currentTimeMillis(),
             totalAmount = ocr.items.sumOf { it.total_price },
+            merchant = ocr.merchant ?: "",
             imageId = imageId
         )
 
