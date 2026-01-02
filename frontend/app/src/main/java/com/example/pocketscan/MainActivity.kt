@@ -46,7 +46,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             PocketScanTheme {
 
-                // 🔐 Camera permission
+                // Camera permission
                 var permissionPassed by remember { mutableStateOf(hasRequiredPermissions()) }
                 if (!permissionPassed) {
                     ScanPermissionScreen(onGranted = { permissionPassed = true })
@@ -87,10 +87,10 @@ class MainActivity : ComponentActivity() {
 
                         composable("camera") {
                             CameraScreen(
-                                store = store,
                                 navController = navController,
                                 viewModel = cameraVM,
-                                ocrVM = ocrVM
+                                ocrVM = ocrVM,
+                                imageStore = store
                             )
                         }
 

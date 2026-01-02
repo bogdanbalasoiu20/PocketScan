@@ -1,35 +1,18 @@
 package com.example.pocketscan.ui.camera
 
-import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.widget.Toast
 import androidx.camera.core.CameraSelector
 import androidx.camera.view.CameraController
 import androidx.camera.view.LifecycleCameraController
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cameraswitch
 import androidx.compose.material.icons.filled.Photo
 import androidx.compose.material.icons.filled.PhotoCamera
-import androidx.compose.material3.BottomSheetScaffold
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetScaffoldState
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
@@ -40,20 +23,20 @@ import com.example.pocketscan.camera.CameraPreview
 import com.example.pocketscan.camera.MainViewModel
 import com.example.pocketscan.camera.PhotoBottomSheetContent
 import com.example.pocketscan.camera.takePhoto
-import com.example.pocketscan.storage.TempImageStoreImpl
+import com.example.pocketscan.storage.TempImageStore
 import com.example.pocketscan.viewmodel.OcrViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
+import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CameraScreen(
-    store: TempImageStoreImpl,
     navController: NavController,
     viewModel: MainViewModel,
-    ocrVM: OcrViewModel
+    ocrVM: OcrViewModel,
+    imageStore: TempImageStore
 ) {
     val ctx = LocalContext.current
 
@@ -67,7 +50,7 @@ fun CameraScreen(
     val scaffoldState = rememberBottomSheetScaffoldState()
 
     val images by viewModel.images.collectAsState()
-    val pending by viewModel.pending.collectAsState()
+    val pendingFile by viewModel.pending.collectAsState()
 
     BottomSheetScaffold(
         scaffoldState = scaffoldState,
@@ -121,7 +104,9 @@ fun CameraScreen(
                         takePhoto(
                             controller = controller,
                             context = ctx,
-                            onCaptured = { viewModel.setPending(it) }
+                            onCaptured = { file ->
+                                viewModel.setPending(file)
+                            }
                         )
                     }
                 ) {
@@ -129,22 +114,25 @@ fun CameraScreen(
                 }
             }
 
-            pending?.let { bitmap ->
+            // 🔵 PREVIEW + CONFIRM
+            pendingFile?.let { file ->
                 PendingPreview(
-                    bitmap = bitmap,
+                    file = file,
                     onRetake = { viewModel.clearPending() },
                     onUse = {
                         scope.launch(Dispatchers.IO) {
-                            val jpegBytes = bitmap.toJpegBytes()
-                            val saved = store.writeJpeg(jpegBytes)
+
+                            val bytes = file.readBytes()
+
+                            val saved = imageStore.writeJpeg(bytes)
+
                             ocrVM.setCurrentImageId(saved.id)
 
-
-                            val result = ocrVM.processReceipt(bitmap)
+                            val success = ocrVM.uploadReceipt(file)
 
                             withContext(Dispatchers.Main) {
                                 viewModel.clearPending()
-                                if (result != null) {
+                                if (success) {
                                     navController.navigate("results")
                                 } else {
                                     Toast.makeText(ctx, "OCR failed", Toast.LENGTH_SHORT).show()
@@ -152,20 +140,25 @@ fun CameraScreen(
                             }
                         }
                     }
-
                 )
             }
+
         }
     }
 }
 
 
+
 @Composable
 fun PendingPreview(
-    bitmap: Bitmap,
+    file: File,
     onRetake: () -> Unit,
     onUse: () -> Unit
 ) {
+    val bitmap = remember(file) {
+        BitmapFactory.decodeFile(file.absolutePath)
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -190,11 +183,4 @@ fun PendingPreview(
             }
         }
     }
-}
-
-
-fun Bitmap.toJpegBytes(): ByteArray {
-    val stream = ByteArrayOutputStream()
-    compress(Bitmap.CompressFormat.JPEG, 90, stream)
-    return stream.toByteArray()
 }

@@ -21,10 +21,7 @@ import kotlinx.coroutines.launch
 fun ReceiptResultScreen(
     data: OcrResponse,
     onBack: () -> Unit,
-
     onSaveReceipt: suspend (List<OcrItem>) -> Boolean,
-
-
     onSaveCorrections: suspend (List<CategoryCorrection>) -> Boolean
 ) {
     var editedItems by remember(data) {
@@ -37,12 +34,12 @@ fun ReceiptResultScreen(
         editedItems.filter { it.needs_review }
     }
 
-
     val edits = remember(data) { mutableStateMapOf<String, String>() }
     val scope = rememberCoroutineScope()
 
     var saving by remember { mutableStateOf(false) }
     var saveMessage by remember { mutableStateOf<String?>(null) }
+
     val itemKeys = remember(editedItems) {
         editedItems.mapIndexed { index, item ->
             "${item.name}_${item.qty}_${item.unit_price}_$index"
@@ -112,6 +109,7 @@ fun ReceiptResultScreen(
                 .padding(16.dp)
                 .fillMaxSize()
         ) {
+
             if (!data.merchant.isNullOrBlank()) {
                 Text(
                     text = "Magazin: ${data.merchant}",
@@ -120,59 +118,62 @@ fun ReceiptResultScreen(
                 Spacer(Modifier.height(8.dp))
             }
 
-
             Text("Data: ${data.date ?: "Unknown"}")
             Spacer(Modifier.height(16.dp))
 
-            if (itemsToReview.isEmpty()) {
-                Text(
-                    "Nu sunt produse de verificat.\nToate au fost clasificate automat.",
-                    style = MaterialTheme.typography.bodyLarge
-                )
-            } else {
-                Text(
-                    "Produse care au nevoie de verificare:",
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Spacer(Modifier.height(8.dp))
+            // TITLU LISTĂ PRODUSE (mereu vizibil)
+            Text(
+                text = "Produse:",
+                style = MaterialTheme.typography.titleMedium
+            )
+            Spacer(Modifier.height(8.dp))
 
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(
-                        count = editedItems.size,
-                        key = { idx -> itemKeys[idx] }
-                    ) { i ->
-                        val item = editedItems[i]
-                        val editable = item.category_confidence < 0.55
+            // LISTA DE PRODUSE – MEREU AFIȘATĂ
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                items(
+                    count = editedItems.size,
+                    key = { idx -> itemKeys[idx] }
+                ) { i ->
+                    val item = editedItems[i]
+                    val editable = item.needs_review
 
-                        ReviewableItemCard(
-                            item = item,
-                            editable = editable,
-                            onEdit = { itemBeingEdited = it },
-                            onCategorySelected = { category ->
-                                edits[item.name] = category
-                            }
-                        )
-                    }
-                }
-
-
-                itemBeingEdited?.let { item ->
-                    EditOcrItemDialog(
+                    ReviewableItemCard(
                         item = item,
-                        onDismiss = { itemBeingEdited = null },
-                        onSave = { updated ->
-                            editedItems = editedItems.map {
-                                if (it.name == item.name) updated else it
-                            }
-                            itemBeingEdited = null
+                        editable = editable,
+                        onEdit = { itemBeingEdited = it },
+                        onCategorySelected = { category ->
+                            edits[item.name] = category
                         }
                     )
                 }
+            }
 
+            // MESAJ INFORMATIV (NU BLOCARE)
+            if (itemsToReview.isEmpty()) {
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "Toate produsele au fost clasificate automat",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            itemBeingEdited?.let { item ->
+                EditOcrItemDialog(
+                    item = item,
+                    onDismiss = { itemBeingEdited = null },
+                    onSave = { updated ->
+                        editedItems = editedItems.map {
+                            if (it.name == item.name) updated else it
+                        }
+                        itemBeingEdited = null
+                    }
+                )
             }
         }
     }
 }
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

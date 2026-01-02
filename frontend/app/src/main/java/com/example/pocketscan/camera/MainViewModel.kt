@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.io.File
 
 class MainViewModel : ViewModel() {
     // Confirmed previews shown in the bottom sheet
@@ -13,14 +14,16 @@ class MainViewModel : ViewModel() {
     val images = _images.asStateFlow()
 
     // Last captured image pending confirmation
-    val pending = MutableStateFlow<Bitmap?>(null)
+    val pending = MutableStateFlow<File?>(null)
+
 
     // Handoff event: (imageId, imageUri) when user confirms
     val confirmedImageEvents = MutableSharedFlow<Pair<String, String>>()
 
-    fun setPending(bitmap: Bitmap) {
-        pending.value = bitmap
+    fun setPending(file: File) {
+        pending.value = file
     }
+
 
     fun addConfirmedPreview(bitmap: Bitmap) {
         _images.value = _images.value + bitmap
