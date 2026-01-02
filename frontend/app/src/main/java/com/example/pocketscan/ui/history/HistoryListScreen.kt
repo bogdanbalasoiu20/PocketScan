@@ -22,7 +22,6 @@ fun HistoryListScreen(
     onOpenReceipt: (Long) -> Unit
 ) {
     val state by viewModel.state.collectAsState()
-    val query by viewModel.searchQuery.collectAsState()
     val refreshing by viewModel.isRefreshing.collectAsState()
     val dateFilter by viewModel.dateFilter.collectAsState()
     val selectedDate by viewModel.selectedDate.collectAsState()
@@ -45,16 +44,6 @@ fun HistoryListScreen(
     ) {
 
         Column {
-
-            OutlinedTextField(
-                value = query,
-                onValueChange = viewModel::onSearch,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(8.dp),
-                placeholder = { Text("Caută după merchant…") }
-            )
-
             var expanded by remember { mutableStateOf(false) }
 
             ExposedDropdownMenuBox(

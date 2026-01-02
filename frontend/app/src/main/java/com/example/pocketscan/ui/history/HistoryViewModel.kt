@@ -24,9 +24,6 @@ class HistoryViewModel(
 
     private val _state = MutableStateFlow<HistoryState>(HistoryState.Loading)
     val state = _state.asStateFlow()
-
-    private val _searchQuery = MutableStateFlow("")
-    val searchQuery = _searchQuery.asStateFlow()
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing = _isRefreshing.asStateFlow()
     private val _dateFilter = MutableStateFlow(DateFilter.ALL)
@@ -54,9 +51,6 @@ class HistoryViewModel(
         load()
     }
 
-    fun onSearch(query: String) {
-        _searchQuery.value = query
-    }
 
     fun onDateFilterChange(filter: DateFilter) {
         _dateFilter.value = filter
@@ -100,11 +94,7 @@ class HistoryViewModel(
                             _selectedMerchant.value == null ||
                                     receipt.merchant == _selectedMerchant.value
 
-                        val searchOk =
-                            _searchQuery.value.isBlank() ||
-                                    receipt.merchant.contains(_searchQuery.value, ignoreCase = true)
-
-                        merchantOk && searchOk
+                        merchantOk
                     }
 
                     .filter {
