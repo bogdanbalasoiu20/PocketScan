@@ -67,14 +67,17 @@ fun ReceiptResultScreen(
                             saving = true
                             saveMessage = null
 
-                            val corrections = itemsToReview.mapNotNull { item ->
-                                val chosen = edits[item.name] ?: item.category ?: ""
-                                if (chosen.isBlank()) null
-                                else CategoryCorrection(
+                            val corrections = editedItems.mapNotNull { item ->
+                                val chosen = edits[item.name] ?: return@mapNotNull null
+
+                                if (chosen == item.category) return@mapNotNull null
+
+                                CategoryCorrection(
                                     product_name = item.name,
                                     chosen_category = chosen
                                 )
                             }
+
 
                             val savedLocally = onSaveReceipt(editedItems)
 
