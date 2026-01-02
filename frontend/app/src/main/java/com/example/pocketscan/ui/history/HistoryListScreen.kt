@@ -15,7 +15,7 @@ import androidx.compose.material.pullrefresh.PullRefreshIndicator
 import java.text.SimpleDateFormat
 import java.util.Date
 
-@OptIn(ExperimentalMaterialApi::class)
+@OptIn(ExperimentalMaterialApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun HistoryListScreen(
     viewModel: HistoryViewModel,
@@ -34,6 +34,10 @@ fun HistoryListScreen(
         onRefresh = { viewModel.load() }
     )
 
+    val merchants by viewModel.merchants.collectAsState()
+    val selectedMerchant by viewModel.selectedMerchant.collectAsState()
+
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -50,6 +54,53 @@ fun HistoryListScreen(
                     .padding(8.dp),
                 placeholder = { Text("Caută după merchant…") }
             )
+
+            var expanded by remember { mutableStateOf(false) }
+
+            ExposedDropdownMenuBox(
+                expanded = expanded,
+                onExpandedChange = { expanded = !expanded },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp)
+            ) {
+                OutlinedTextField(
+                    value = selectedMerchant ?: "Toate magazinele",
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Filtrează după magazin") },
+                    trailingIcon = {
+                        ExposedDropdownMenuDefaults.TrailingIcon(expanded)
+                    },
+                    modifier = Modifier
+                        .menuAnchor()
+                        .fillMaxWidth()
+                )
+
+                ExposedDropdownMenu(
+                    expanded = expanded,
+                    onDismissRequest = { expanded = false }
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("Toate magazinele") },
+                        onClick = {
+                            viewModel.onMerchantSelected(null)
+                            expanded = false
+                        }
+                    )
+
+                    merchants.forEach { merchant ->
+                        DropdownMenuItem(
+                            text = { Text(merchant) },
+                            onClick = {
+                                viewModel.onMerchantSelected(merchant)
+                                expanded = false
+                            }
+                        )
+                    }
+                }
+            }
+
 
             Row(
                 modifier = Modifier

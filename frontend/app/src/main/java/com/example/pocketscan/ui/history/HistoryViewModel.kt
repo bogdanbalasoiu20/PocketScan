@@ -34,6 +34,19 @@ class HistoryViewModel(
     private val _selectedDate = MutableStateFlow<Long?>(null)
     val selectedDate = _selectedDate.asStateFlow()
 
+    private val _selectedMerchant = MutableStateFlow<String?>(null)
+    val selectedMerchant = _selectedMerchant.asStateFlow()
+
+    fun onMerchantSelected(merchant: String?) {
+        _selectedMerchant.value = merchant
+        load()
+    }
+
+
+    private val _merchants = MutableStateFlow<List<String>>(emptyList())
+    val merchants = _merchants.asStateFlow()
+
+
 
 
 
@@ -72,12 +85,28 @@ class HistoryViewModel(
                 val receipts = dao.getAllReceipts()
                     .sortedByDescending { it.createdAt }
 
+                _merchants.value = receipts
+                    .map { it.merchant }
+                    .filter { it.isNotBlank() }
+                    .distinct()
+                    .sorted()
+
+
                 val now = System.currentTimeMillis()
 
                 val filtered = receipts
-                    .filter {
-                        it.merchant.contains(_searchQuery.value, ignoreCase = true)
+                    .filter { receipt ->
+                        val merchantOk =
+                            _selectedMerchant.value == null ||
+                                    receipt.merchant == _selectedMerchant.value
+
+                        val searchOk =
+                            _searchQuery.value.isBlank() ||
+                                    receipt.merchant.contains(_searchQuery.value, ignoreCase = true)
+
+                        merchantOk && searchOk
                     }
+
                     .filter {
                         when (_dateFilter.value) {
                             DateFilter.ALL -> true

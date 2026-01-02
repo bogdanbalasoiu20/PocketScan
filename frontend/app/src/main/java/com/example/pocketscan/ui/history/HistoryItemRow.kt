@@ -29,17 +29,24 @@ fun HistoryItemRow(
         Column(Modifier.padding(16.dp)) {
 
             Text(
-                SimpleDateFormat("dd MMM yyyy").format(Date(item.date)),
+                text = item.merchant,
                 style = MaterialTheme.typography.titleMedium
             )
 
-            Text(item.merchant, style = MaterialTheme.typography.bodyMedium)
+            Spacer(Modifier.height(2.dp))
 
-            Spacer(Modifier.height(4.dp))
+            Text(
+                text = SimpleDateFormat("dd MMM yyyy").format(Date(item.date)),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Spacer(Modifier.height(8.dp))
 
             Text("Produse: ${item.itemCount}")
             Text("Total: ${"%.2f".format(item.total)} RON")
         }
+
     }
 }
 
