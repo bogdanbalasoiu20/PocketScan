@@ -2,6 +2,8 @@ package com.example.pocketscan.ui.camera
 
 import android.graphics.BitmapFactory
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
 import androidx.camera.view.CameraController
 import androidx.camera.view.LifecycleCameraController
@@ -21,7 +23,6 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.pocketscan.camera.CameraPreview
 import com.example.pocketscan.camera.MainViewModel
-import com.example.pocketscan.camera.PhotoBottomSheetContent
 import com.example.pocketscan.camera.takePhoto
 import com.example.pocketscan.storage.TempImageStore
 import com.example.pocketscan.viewmodel.OcrViewModel
@@ -49,18 +50,33 @@ fun CameraScreen(
     val scope = rememberCoroutineScope()
     val scaffoldState = rememberBottomSheetScaffoldState()
 
-    val images by viewModel.images.collectAsState()
     val pendingFile by viewModel.pending.collectAsState()
+
+    // PICK IMAGE FROM PHONE GALLERY
+    val pickImageLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.GetContent()
+        ) { uri ->
+            if (uri != null) {
+                val inputStream = ctx.contentResolver.openInputStream(uri)
+                val bytes = inputStream?.readBytes()
+                inputStream?.close()
+
+                if (bytes != null) {
+                    val file = File(
+                        ctx.cacheDir,
+                        "gallery_${System.currentTimeMillis()}.jpg"
+                    )
+                    file.writeBytes(bytes)
+                    viewModel.setPending(file)
+                }
+            }
+        }
 
     BottomSheetScaffold(
         scaffoldState = scaffoldState,
         sheetPeekHeight = 0.dp,
-        sheetContent = {
-            PhotoBottomSheetContent(
-                bitmaps = images,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
+        sheetContent = {} //galeria internă dezactivată
     ) { padding ->
 
         Box(
@@ -74,6 +90,7 @@ fun CameraScreen(
                 modifier = Modifier.fillMaxSize()
             )
 
+            //Switch camera
             IconButton(
                 onClick = {
                     controller.cameraSelector =
@@ -86,6 +103,7 @@ fun CameraScreen(
                 Icon(Icons.Filled.Cameraswitch, contentDescription = "Switch camera")
             }
 
+            //ACTION BUTTONS
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -93,12 +111,15 @@ fun CameraScreen(
                     .padding(16.dp),
                 horizontalArrangement = Arrangement.SpaceAround
             ) {
-                IconButton(onClick = {
-                    scope.launch { scaffoldState.bottomSheetState.expand() }
-                }) {
-                    Icon(Icons.Default.Photo, contentDescription = "Gallery")
+
+                // Upload from phone gallery
+                IconButton(
+                    onClick = { pickImageLauncher.launch("image/*") }
+                ) {
+                    Icon(Icons.Default.Photo, contentDescription = "Upload photo")
                 }
 
+                // Take photo
                 IconButton(
                     onClick = {
                         takePhoto(
@@ -114,7 +135,7 @@ fun CameraScreen(
                 }
             }
 
-            // 🔵 PREVIEW + CONFIRM
+            // PREVIEW + CONFIRM
             pendingFile?.let { file ->
                 PendingPreview(
                     file = file,
@@ -123,9 +144,7 @@ fun CameraScreen(
                         scope.launch(Dispatchers.IO) {
 
                             val bytes = file.readBytes()
-
                             val saved = imageStore.writeJpeg(bytes)
-
                             ocrVM.setCurrentImageId(saved.id)
 
                             val success = ocrVM.uploadReceipt(file)
@@ -142,12 +161,9 @@ fun CameraScreen(
                     }
                 )
             }
-
         }
     }
 }
-
-
 
 @Composable
 fun PendingPreview(
