@@ -7,6 +7,9 @@ import android.net.Uri
 import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID
+import android.graphics.Matrix
+import android.media.ExifInterface
+
 
 /** Represents a locally saved image with a unique ID and file URI. */
 data class ImageId(val id: String, val uri: Uri)
@@ -46,8 +49,33 @@ class TempImageStoreImpl(private val context: Context) : TempImageStore {
     override fun read(id: String): Bitmap? {
         val file = File(dir, "$id.jpg")
         if (!file.exists()) return null
-        return BitmapFactory.decodeFile(file.absolutePath)
+
+        val bitmap = BitmapFactory.decodeFile(file.absolutePath) ?: return null
+
+        val exif = ExifInterface(file.absolutePath)
+        val orientation = exif.getAttributeInt(
+            ExifInterface.TAG_ORIENTATION,
+            ExifInterface.ORIENTATION_NORMAL
+        )
+
+        val matrix = Matrix()
+        when (orientation) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+        }
+
+        return Bitmap.createBitmap(
+            bitmap,
+            0,
+            0,
+            bitmap.width,
+            bitmap.height,
+            matrix,
+            true
+        )
     }
+
 
     /** Deletes the JPEG file corresponding to the given ID. */
     override fun delete(id: String): Boolean {

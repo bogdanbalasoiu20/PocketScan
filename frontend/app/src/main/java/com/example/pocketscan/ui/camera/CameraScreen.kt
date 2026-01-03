@@ -1,6 +1,6 @@
 package com.example.pocketscan.ui.camera
 
-import android.graphics.BitmapFactory
+
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -25,11 +25,14 @@ import com.example.pocketscan.camera.CameraPreview
 import com.example.pocketscan.camera.MainViewModel
 import com.example.pocketscan.camera.takePhoto
 import com.example.pocketscan.storage.TempImageStore
+import com.example.pocketscan.ui.utils.decodeCorrectlyOrientedBitmap
+import com.example.pocketscan.ui.utils.overwriteWithRotatedBitmap
 import com.example.pocketscan.viewmodel.OcrViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileOutputStream
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -147,7 +150,9 @@ fun CameraScreen(
                             val saved = imageStore.writeJpeg(bytes)
                             ocrVM.setCurrentImageId(saved.id)
 
+                            overwriteWithRotatedBitmap(file)
                             val success = ocrVM.uploadReceipt(file)
+
 
                             withContext(Dispatchers.Main) {
                                 viewModel.clearPending()
@@ -172,8 +177,9 @@ fun PendingPreview(
     onUse: () -> Unit
 ) {
     val bitmap = remember(file) {
-        BitmapFactory.decodeFile(file.absolutePath)
+        decodeCorrectlyOrientedBitmap(file)
     }
+
 
     Box(
         modifier = Modifier
