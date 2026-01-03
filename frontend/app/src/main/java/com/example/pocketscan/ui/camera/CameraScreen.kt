@@ -7,7 +7,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
 import androidx.camera.view.CameraController
 import androidx.camera.view.LifecycleCameraController
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cameraswitch
@@ -43,6 +47,8 @@ fun CameraScreen(
     imageStore: TempImageStore
 ) {
     val ctx = LocalContext.current
+    var isProcessing by remember { mutableStateOf(false) }
+
 
     val controller = remember {
         LifecycleCameraController(ctx).apply {
@@ -107,43 +113,45 @@ fun CameraScreen(
             }
 
             //ACTION BUTTONS
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.BottomCenter)
-                    .padding(16.dp),
-                horizontalArrangement = Arrangement.SpaceAround
-            ) {
-
-                // Upload from phone gallery
-                IconButton(
-                    onClick = { pickImageLauncher.launch("image/*") }
+            if (!isProcessing) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.BottomCenter)
+                        .padding(16.dp),
+                    horizontalArrangement = Arrangement.SpaceAround
                 ) {
-                    Icon(Icons.Default.Photo, contentDescription = "Upload photo")
-                }
-
-                // Take photo
-                IconButton(
-                    onClick = {
-                        takePhoto(
-                            controller = controller,
-                            context = ctx,
-                            onCaptured = { file ->
-                                viewModel.setPending(file)
-                            }
-                        )
+                    IconButton(
+                        onClick = { pickImageLauncher.launch("image/*") }
+                    ) {
+                        Icon(Icons.Default.Photo, contentDescription = "Upload photo")
                     }
-                ) {
-                    Icon(Icons.Default.PhotoCamera, contentDescription = "Take photo")
+
+                    IconButton(
+                        onClick = {
+                            takePhoto(
+                                controller = controller,
+                                context = ctx,
+                                onCaptured = { file ->
+                                    viewModel.setPending(file)
+                                }
+                            )
+                        }
+                    ) {
+                        Icon(Icons.Default.PhotoCamera, contentDescription = "Take photo")
+                    }
                 }
             }
+
 
             // PREVIEW + CONFIRM
             pendingFile?.let { file ->
                 PendingPreview(
                     file = file,
+                    isProcessing = isProcessing,
                     onRetake = { viewModel.clearPending() },
                     onUse = {
+                        isProcessing = true
                         scope.launch(Dispatchers.IO) {
 
                             val bytes = file.readBytes()
@@ -155,6 +163,7 @@ fun CameraScreen(
 
 
                             withContext(Dispatchers.Main) {
+                                isProcessing = false
                                 viewModel.clearPending()
                                 if (success) {
                                     navController.navigate("results")
@@ -166,6 +175,32 @@ fun CameraScreen(
                     }
                 )
             }
+
+            AnimatedVisibility(
+                visible = isProcessing,
+                enter = fadeIn(),
+                exit = fadeOut()
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        CircularProgressIndicator()
+                        Text(
+                            "Scanning receipt…",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                    }
+                }
+            }
+
+
         }
     }
 }
@@ -173,6 +208,7 @@ fun CameraScreen(
 @Composable
 fun PendingPreview(
     file: File,
+    isProcessing: Boolean,
     onRetake: () -> Unit,
     onUse: () -> Unit
 ) {
@@ -200,9 +236,21 @@ fun PendingPreview(
             )
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(onClick = onRetake) { Text("Retake") }
-                Button(onClick = onUse) { Text("Use photo") }
+                Button(
+                    onClick = onRetake,
+                    enabled = !isProcessing
+                ) {
+                    Text("Retake")
+                }
+
+                Button(
+                    onClick = onUse,
+                    enabled = !isProcessing
+                ) {
+                    Text("Use photo")
+                }
             }
+
         }
     }
 }
