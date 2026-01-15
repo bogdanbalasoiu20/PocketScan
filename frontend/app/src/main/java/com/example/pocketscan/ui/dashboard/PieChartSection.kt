@@ -1,6 +1,5 @@
 package com.example.pocketscan.ui.dashboard
 
-import android.graphics.Color
 import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.example.pocketscan.domain.model.CategoryTotal
 import com.github.mikephil.charting.charts.PieChart
 import com.github.mikephil.charting.data.PieData
 import com.github.mikephil.charting.data.PieDataSet
@@ -24,13 +22,12 @@ import com.github.mikephil.charting.data.PieEntry
 import com.github.mikephil.charting.listener.OnChartValueSelectedListener
 import com.github.mikephil.charting.highlight.Highlight
 import com.github.mikephil.charting.data.Entry
-import com.github.mikephil.charting.utils.ColorTemplate
 
 
 @Composable
 fun CategoryPieSection(
     data: List<PieUiItem>,
-    onCategorySelected: (String) -> Unit
+    onCategorySelected: ((String) -> Unit)?
 ) {
     if (data.isEmpty()) return
 
@@ -43,18 +40,18 @@ fun CategoryPieSection(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = 240.dp)
-        ) {
+        LazyColumn {
             items(data) { item ->
                 CategoryLegendRow(
                     item = item,
-                    onClick = { onCategorySelected(item.label) }
+                    onClick =
+                        onCategorySelected?.let {
+                            { it(item.label) }
+                        }
                 )
             }
         }
+
     }
 }
 
@@ -62,7 +59,7 @@ fun CategoryPieSection(
 @Composable
 internal fun CategoryPieChart(
     data: List<PieUiItem>,
-    onCategorySelected: (String) -> Unit
+    onCategorySelected: ((String) -> Unit)?
 ) {
     AndroidView(
         modifier = Modifier
@@ -76,6 +73,7 @@ internal fun CategoryPieChart(
                 transparentCircleRadius = 70f
                 setDrawEntryLabels(false)
                 legend.isEnabled = false
+                isRotationEnabled = false
             }
         },
         update = { chart ->
@@ -85,7 +83,7 @@ internal fun CategoryPieChart(
             }
 
             val dataSet = PieDataSet(entries, "").apply {
-                colors = data.map { it.color }   // 🔑 CULORI SINCRONIZATE
+                colors = data.map { it.color }
                 sliceSpace = 2f
             }
 
@@ -95,28 +93,40 @@ internal fun CategoryPieChart(
 
             chart.invalidate()
 
-            chart.setOnChartValueSelectedListener(object : OnChartValueSelectedListener {
-                override fun onValueSelected(e: Entry?, h: Highlight?) {
-                    val label = (e as? PieEntry)?.label ?: return
-                    onCategorySelected(label)
-                }
+            if (onCategorySelected != null) {
+                chart.setOnChartValueSelectedListener(object :
+                    OnChartValueSelectedListener {
 
-                override fun onNothingSelected() {}
-            })
+                    override fun onValueSelected(e: Entry?, h: Highlight?) {
+                        val label = (e as? PieEntry)?.label ?: return
+                        onCategorySelected(label)
+                    }
+
+                    override fun onNothingSelected() {}
+                })
+            } else {
+                chart.setOnChartValueSelectedListener(null) // 🔑 dezactivat
+            }
         }
     )
 }
 
 
+
 @Composable
 internal fun CategoryLegendRow(
     item: PieUiItem,
-    onClick: () -> Unit
+    onClick: (() -> Unit)?
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onClick() }
+            .then(
+                if (onClick != null)
+                    Modifier.clickable { onClick() }
+                else
+                    Modifier
+            )
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

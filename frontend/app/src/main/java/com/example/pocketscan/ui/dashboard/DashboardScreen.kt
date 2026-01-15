@@ -61,9 +61,15 @@ fun DashboardScreen(
 
         CategoryPieSection(
             data = pieItems,
-            onCategorySelected = { value ->
-                navController.navigate("history?merchant=$value")
-            }
+            onCategorySelected =
+                if (groupBy == PieGroupBy.MERCHANT) {
+                    { value ->
+                        navController.navigate("history?merchant=$value")
+                    }
+                } else {
+                    null
+                }
         )
+
     }
 }

@@ -113,7 +113,24 @@ class MainActivity : ComponentActivity() {
                             )
                         }
 
-                        composable("history") {
+                        composable(
+                            route = "history?merchant={merchant}",
+                            arguments = listOf(
+                                navArgument("merchant") {
+                                    type = NavType.StringType
+                                    nullable = true
+                                    defaultValue = null
+                                }
+                            )
+                        ) { backStackEntry ->
+
+                            val merchant =
+                                backStackEntry.arguments?.getString("merchant")
+
+                            LaunchedEffect(merchant) {
+                                historyVM.onMerchantSelected(merchant)
+                            }
+
                             HistoryListScreen(
                                 viewModel = historyVM,
                                 onOpenReceipt = { id ->
@@ -121,6 +138,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             )
                         }
+
 
                         composable(
                             route = "receiptDetails/{id}",
