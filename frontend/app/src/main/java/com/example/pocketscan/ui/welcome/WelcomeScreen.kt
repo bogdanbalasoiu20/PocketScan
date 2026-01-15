@@ -9,7 +9,8 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun WelcomeScreen(
     onScanClick: () -> Unit,
-    onHistoryClick: () -> Unit
+    onHistoryClick: () -> Unit,
+    onDashboardClick: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -38,6 +39,15 @@ fun WelcomeScreen(
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("Istoric bonuri")
+        }
+
+        Button(
+            onClick = onDashboardClick,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.secondary
+            )
+        ) {
+            Text("Dashboard (temp)")
         }
     }
 }

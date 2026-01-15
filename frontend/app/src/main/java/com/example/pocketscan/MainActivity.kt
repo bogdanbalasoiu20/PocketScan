@@ -17,6 +17,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.*
 import androidx.navigation.navArgument
 import com.example.pocketscan.camera.MainViewModel
+import com.example.pocketscan.domain.usecase.GetCategoryTotalsUseCase
 import com.example.pocketscan.storage.TempImageStoreImpl
 import com.example.pocketscan.storage.db.DatabaseProvider
 import com.example.pocketscan.storage.repository.ReceiptRepository
@@ -29,6 +30,8 @@ import com.example.pocketscan.ui.theme.PocketScanTheme
 import com.example.pocketscan.ui.welcome.WelcomeScreen
 import com.example.pocketscan.viewmodel.OcrViewModel
 import com.example.pocketscan.results.ResultContainer
+import com.example.pocketscan.ui.dashboard.DashboardScreen
+import com.example.pocketscan.viewmodel.DashboardViewModel
 
 class MainActivity : ComponentActivity() {
 
@@ -81,7 +84,8 @@ class MainActivity : ComponentActivity() {
                         composable("welcome") {
                             WelcomeScreen(
                                 onScanClick = { navController.navigate("camera") },
-                                onHistoryClick = { navController.navigate("history") }
+                                onHistoryClick = { navController.navigate("history") },
+                                onDashboardClick = { navController.navigate("dashboard") }
                             )
                         }
 
@@ -133,6 +137,22 @@ class MainActivity : ComponentActivity() {
                                 onBack = { navController.popBackStack() }
                             )
                         }
+
+                        composable("dashboard") {
+                            val dashboardVM = remember {
+                                DashboardViewModel(
+                                    getCategoryTotals = GetCategoryTotalsUseCase(
+                                        receiptItemDao = db.receiptItemDao()
+                                    )
+                                )
+                            }
+
+                            DashboardScreen(
+                                viewModel = dashboardVM,
+                                navController = navController
+                            )
+                        }
+
                     }
                 }
             }
