@@ -37,4 +37,20 @@ interface ReceiptItemDao {
     suspend fun sumByMonth(
         start: Long
     ): List<MonthlyTotal>
+
+
+    @Query("""
+    SELECT 
+        r.merchant AS category,
+        SUM(ri.price) AS total
+    FROM receipt_items ri
+    INNER JOIN receipts r ON r.id = ri.receiptId
+    WHERE r.createdAt BETWEEN :start AND :end
+    GROUP BY r.merchant
+""")
+    suspend fun sumByMerchant(
+        start: Long,
+        end: Long
+    ): List<CategoryTotal>
+
 }

@@ -1,6 +1,8 @@
 package com.example.pocketscan.ui.dashboard
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -18,28 +20,38 @@ fun DashboardScreen(
     viewModel: DashboardViewModel,
     navController: NavController
 ) {
-    val categoryTotals by viewModel.categoryTotals.collectAsState()
+    val totals by viewModel.totals.collectAsState()
+    val groupBy by viewModel.groupBy.collectAsState()
 
     LaunchedEffect(Unit) {
         val now = LocalDate.now()
-        viewModel.loadCategoryTotals(
-            year = now.year,
-            month = now.monthValue
-        )
+        viewModel.load(now.year, now.monthValue)
     }
 
     Column(modifier = Modifier.padding(16.dp)) {
+
         Text(
-            text = "Expenses by category",
+            text = "Expenses breakdown",
             style = MaterialTheme.typography.titleMedium
         )
 
+        Spacer(Modifier.height(12.dp))
+
+        PieGroupDropdown(
+            selected = groupBy,
+            onSelected = { viewModel.setGroupBy(it) }
+        )
+
+        Spacer(Modifier.height(16.dp))
+
         CategoryPieSection(
-            data = categoryTotals,
-            onCategorySelected = { category ->
-                navController.navigate("history?category=$category")
+            data = totals,
+            onCategorySelected = { value ->
+                // value = categorie SAU merchant
+                navController.navigate("history?merchant=$value")
             }
         )
     }
 }
+
 

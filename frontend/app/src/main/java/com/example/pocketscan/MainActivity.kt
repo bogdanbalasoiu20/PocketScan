@@ -18,6 +18,7 @@ import androidx.navigation.compose.*
 import androidx.navigation.navArgument
 import com.example.pocketscan.camera.MainViewModel
 import com.example.pocketscan.domain.usecase.GetCategoryTotalsUseCase
+import com.example.pocketscan.domain.usecase.GetMerchantTotalsUseCase
 import com.example.pocketscan.storage.TempImageStoreImpl
 import com.example.pocketscan.storage.db.DatabaseProvider
 import com.example.pocketscan.storage.repository.ReceiptRepository
@@ -139,10 +140,16 @@ class MainActivity : ComponentActivity() {
                         }
 
                         composable("dashboard") {
+
+                            val receiptItemDao = db.receiptItemDao()
+
                             val dashboardVM = remember {
                                 DashboardViewModel(
                                     getCategoryTotals = GetCategoryTotalsUseCase(
-                                        receiptItemDao = db.receiptItemDao()
+                                        receiptItemDao = receiptItemDao
+                                    ),
+                                    getMerchantTotals = GetMerchantTotalsUseCase(
+                                        receiptItemDao = receiptItemDao
                                     )
                                 )
                             }
@@ -152,6 +159,7 @@ class MainActivity : ComponentActivity() {
                                 navController = navController
                             )
                         }
+
 
                     }
                 }
