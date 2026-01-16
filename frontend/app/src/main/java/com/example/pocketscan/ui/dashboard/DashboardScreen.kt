@@ -1,9 +1,11 @@
 package com.example.pocketscan.ui.dashboard
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -37,6 +39,13 @@ fun DashboardScreen(
             modifier = Modifier.padding(16.dp)
         )
 
+        PagerIndicator(
+            pageCount = 2,
+            currentPage = pagerState.currentPage
+        )
+
+        Spacer(Modifier.height(8.dp))
+
         HorizontalPager(
             state = pagerState,
             modifier = Modifier.fillMaxSize()
@@ -65,6 +74,34 @@ fun DashboardScreen(
                     )
                 }
             }
+        }
+    }
+}
+
+
+
+@Composable
+private fun PagerIndicator(
+    pageCount: Int,
+    currentPage: Int
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.Center
+    ) {
+        repeat(pageCount) { index ->
+            Box(
+                modifier = Modifier
+                    .padding(4.dp)
+                    .size(if (index == currentPage) 8.dp else 6.dp)
+                    .background(
+                        color = if (index == currentPage)
+                            MaterialTheme.colorScheme.primary
+                        else
+                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+                        shape = CircleShape
+                    )
+            )
         }
     }
 }
