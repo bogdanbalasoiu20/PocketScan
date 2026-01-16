@@ -19,6 +19,7 @@ import androidx.navigation.navArgument
 import com.example.pocketscan.camera.MainViewModel
 import com.example.pocketscan.domain.usecase.GetCategoryTotalsUseCase
 import com.example.pocketscan.domain.usecase.GetMerchantTotalsUseCase
+import com.example.pocketscan.domain.usecase.GetMonthlyTotalsUseCase
 import com.example.pocketscan.storage.TempImageStoreImpl
 import com.example.pocketscan.storage.db.DatabaseProvider
 import com.example.pocketscan.storage.repository.ReceiptRepository
@@ -163,12 +164,9 @@ class MainActivity : ComponentActivity() {
 
                             val dashboardVM = remember {
                                 DashboardViewModel(
-                                    getCategoryTotals = GetCategoryTotalsUseCase(
-                                        receiptItemDao = receiptItemDao
-                                    ),
-                                    getMerchantTotals = GetMerchantTotalsUseCase(
-                                        receiptItemDao = receiptItemDao
-                                    )
+                                    getCategoryTotals = GetCategoryTotalsUseCase(receiptItemDao = receiptItemDao),
+                                    getMerchantTotals = GetMerchantTotalsUseCase(receiptItemDao = receiptItemDao),
+                                    getMonthlyTotals = GetMonthlyTotalsUseCase(receiptItemDao)
                                 )
                             }
 

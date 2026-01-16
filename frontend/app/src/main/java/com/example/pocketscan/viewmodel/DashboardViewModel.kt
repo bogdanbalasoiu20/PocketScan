@@ -3,8 +3,10 @@ package com.example.pocketscan.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.pocketscan.domain.model.CategoryTotal
+import com.example.pocketscan.domain.model.MonthlyTotal
 import com.example.pocketscan.domain.usecase.GetCategoryTotalsUseCase
 import com.example.pocketscan.domain.usecase.GetMerchantTotalsUseCase
+import com.example.pocketscan.domain.usecase.GetMonthlyTotalsUseCase
 import com.example.pocketscan.ui.dashboard.PieGroupBy
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -13,7 +15,8 @@ import kotlinx.coroutines.launch
 
 class DashboardViewModel(
     private val getCategoryTotals: GetCategoryTotalsUseCase,
-    private val getMerchantTotals: GetMerchantTotalsUseCase
+    private val getMerchantTotals: GetMerchantTotalsUseCase,
+    private val getMonthlyTotals: GetMonthlyTotalsUseCase
 ) : ViewModel() {
 
     private val _groupBy = MutableStateFlow(PieGroupBy.CATEGORY)
@@ -25,6 +28,18 @@ class DashboardViewModel(
 
     private var currentYear: Int = 0
     private var currentMonth: Int = 0
+
+    private val _monthlyTotals =
+        MutableStateFlow<List<MonthlyTotal>>(emptyList())
+    val monthlyTotals: StateFlow<List<MonthlyTotal>> =
+        _monthlyTotals.asStateFlow()
+
+    fun loadMonthlyTotals(months: Int = 6) {
+        viewModelScope.launch {
+            _monthlyTotals.value = getMonthlyTotals(months)
+        }
+    }
+
 
     fun load(year: Int, month: Int) {
         currentYear = year

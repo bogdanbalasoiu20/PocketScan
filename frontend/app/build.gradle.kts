@@ -101,5 +101,7 @@ dependencies {
 
     implementation("com.github.PhilJay:MPAndroidChart:v3.1.0")
 
+    implementation("androidx.compose.foundation:foundation:1.6.0")
+
 
 }
