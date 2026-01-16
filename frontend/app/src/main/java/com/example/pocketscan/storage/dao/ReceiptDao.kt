@@ -1,6 +1,7 @@
 package com.example.pocketscan.storage.dao
 
 import androidx.room.*
+import com.example.pocketscan.domain.model.MonthlyTotal
 import com.example.pocketscan.storage.entity.ReceiptEntity
 import com.example.pocketscan.storage.entity.ReceiptItemEntity
 import com.example.pocketscan.storage.model.CategoryTotal
@@ -52,5 +53,23 @@ interface ReceiptDao {
     WHERE receiptId = :receiptId
 """)
     suspend fun getItemsForReceipt(receiptId: Long): List<ReceiptItemEntity>
+
+
+    @Query("""
+    SELECT 
+        CAST(strftime('%Y', createdAt / 1000, 'unixepoch') AS INT) AS year,
+        CAST(strftime('%m', createdAt / 1000, 'unixepoch') AS INT) AS month,
+        SUM(totalAmount) AS total
+    FROM receipts
+    WHERE createdAt >= :start
+    GROUP BY year, month
+    ORDER BY year, month
+""")
+    suspend fun sumReceiptsByMonth(
+        start: Long
+    ): List<MonthlyTotal>
+
+
+
 
 }

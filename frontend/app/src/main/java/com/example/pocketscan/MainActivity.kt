@@ -166,7 +166,7 @@ class MainActivity : ComponentActivity() {
                                 DashboardViewModel(
                                     getCategoryTotals = GetCategoryTotalsUseCase(receiptItemDao = receiptItemDao),
                                     getMerchantTotals = GetMerchantTotalsUseCase(receiptItemDao = receiptItemDao),
-                                    getMonthlyTotals = GetMonthlyTotalsUseCase(receiptItemDao)
+                                    getMonthlyTotals = GetMonthlyTotalsUseCase(receiptDao)
                                 )
                             }
 
