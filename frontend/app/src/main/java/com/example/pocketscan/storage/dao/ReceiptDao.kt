@@ -70,6 +70,13 @@ interface ReceiptDao {
     ): List<MonthlyTotal>
 
 
+    @Query("""
+    SELECT COALESCE(SUM(totalAmount), 0)
+    FROM receipts
+    WHERE createdAt BETWEEN :start AND :end
+""")
+    suspend fun sumForPeriod(start: Long, end: Long): Double
+
 
 
 }
