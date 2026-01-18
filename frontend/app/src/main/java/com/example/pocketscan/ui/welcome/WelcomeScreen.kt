@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.pocketscan.ui.home.BudgetProgressCard
+import com.example.pocketscan.ui.home.DashboardPreviewCard
 import com.example.pocketscan.ui.home.HomeViewModel
 
 enum class BottomNavItem {
@@ -92,10 +93,12 @@ fun HomeContent(
     viewModel: HomeViewModel
 ) {
     val usage by viewModel.budgetUsage.collectAsState()
+    val preview by viewModel.dashboardPreview.collectAsState()
 
     LaunchedEffect(Unit) {
-        viewModel.loadBudgetUsage()
+        viewModel.loadHomeData()
     }
+
 
     Column(
         modifier = modifier.padding(24.dp),
@@ -111,17 +114,17 @@ fun HomeContent(
             style = MaterialTheme.typography.bodyLarge
         )
 
+
+
         BudgetProgressCard(
             usage = usage,
             onClick = onBudgetClick
         )
 
-        Button(
-            onClick = onDashboardClick,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("View dashboard")
-        }
+        DashboardPreviewCard(
+            state = preview,
+            onClick = onDashboardClick
+        )
     }
 }
 

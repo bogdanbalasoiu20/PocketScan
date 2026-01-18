@@ -23,6 +23,7 @@ import com.example.pocketscan.data.budget.BudgetRepositoryImpl
 import com.example.pocketscan.domain.budget.BudgetAlertManager
 import com.example.pocketscan.domain.usecase.BudgetUsageService
 import com.example.pocketscan.domain.usecase.GetCategoryTotalsUseCase
+import com.example.pocketscan.domain.usecase.GetDashboardPreviewUseCase
 import com.example.pocketscan.domain.usecase.GetMerchantTotalsUseCase
 import com.example.pocketscan.domain.usecase.GetMonthlyTotalsUseCase
 import com.example.pocketscan.storage.TempImageStoreImpl
@@ -56,6 +57,8 @@ class MainActivity : ComponentActivity() {
         val receiptDao = db.receiptDao()
         val receiptRepo = ReceiptRepository(receiptDao)
         val budgetRepository = BudgetRepositoryImpl(db.budgetDao())
+        val dashboardPreviewUseCase = GetDashboardPreviewUseCase(receiptDao)
+
 
         val budgetUsageService = BudgetUsageService(
             receiptDao = receiptDao,
@@ -100,10 +103,14 @@ class MainActivity : ComponentActivity() {
                 val homeVM: HomeViewModel = viewModel(
                     factory = object : ViewModelProvider.Factory {
                         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                            return HomeViewModel(budgetUsageService) as T
+                            return HomeViewModel(
+                                budgetUsageService = budgetUsageService,
+                                getDashboardPreview = dashboardPreviewUseCase
+                            ) as T
                         }
                     }
                 )
+
 
 
                 val historyVM = remember {

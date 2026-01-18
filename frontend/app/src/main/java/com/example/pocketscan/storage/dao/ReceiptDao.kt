@@ -5,6 +5,7 @@ import com.example.pocketscan.domain.model.MonthlyTotal
 import com.example.pocketscan.storage.entity.ReceiptEntity
 import com.example.pocketscan.storage.entity.ReceiptItemEntity
 import com.example.pocketscan.storage.model.CategoryTotal
+import com.example.pocketscan.storage.model.MerchantStats
 
 @Dao
 interface ReceiptDao {
@@ -76,6 +77,22 @@ interface ReceiptDao {
     WHERE createdAt BETWEEN :start AND :end
 """)
     suspend fun sumForPeriod(start: Long, end: Long): Double
+
+
+
+    @Query("""
+    SELECT 
+        merchant AS merchant,
+        COUNT(*) AS receiptCount,
+        SUM(totalAmount) AS total
+    FROM receipts
+    WHERE strftime('%Y-%m', createdAt / 1000, 'unixepoch') = :yearMonth
+    GROUP BY merchant
+""")
+    suspend fun getMerchantStatsForMonth(
+        yearMonth: String
+    ): List<MerchantStats>
+
 
 
 }
