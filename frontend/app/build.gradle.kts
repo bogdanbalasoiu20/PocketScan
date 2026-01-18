@@ -104,4 +104,8 @@ dependencies {
     implementation("androidx.compose.foundation:foundation:1.6.0")
 
 
+    //datastore
+    implementation("androidx.datastore:datastore-preferences:1.1.1")
+
+
 }

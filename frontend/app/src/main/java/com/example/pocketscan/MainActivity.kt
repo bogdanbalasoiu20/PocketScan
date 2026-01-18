@@ -1,5 +1,6 @@
 package com.example.pocketscan
 
+import BudgetAlertStore
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -12,11 +13,15 @@ import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.*
 import androidx.navigation.navArgument
 import com.example.pocketscan.camera.MainViewModel
+import com.example.pocketscan.data.budget.BudgetRepositoryImpl
+import com.example.pocketscan.domain.budget.BudgetAlertManager
+import com.example.pocketscan.domain.usecase.BudgetUsageService
 import com.example.pocketscan.domain.usecase.GetCategoryTotalsUseCase
 import com.example.pocketscan.domain.usecase.GetMerchantTotalsUseCase
 import com.example.pocketscan.domain.usecase.GetMonthlyTotalsUseCase
@@ -35,6 +40,7 @@ import com.example.pocketscan.results.ResultContainer
 import com.example.pocketscan.ui.dashboard.DashboardScreen
 import com.example.pocketscan.ui.settings.SettingsRoute
 import com.example.pocketscan.viewmodel.DashboardViewModel
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
@@ -48,6 +54,26 @@ class MainActivity : ComponentActivity() {
         val db = DatabaseProvider.get(this)
         val receiptDao = db.receiptDao()
         val receiptRepo = ReceiptRepository(receiptDao)
+        val budgetRepository = BudgetRepositoryImpl(db.budgetDao())
+
+        val budgetUsageService = BudgetUsageService(
+            receiptDao = receiptDao,
+            budgetRepository = budgetRepository
+        )
+
+        val budgetAlertStore = BudgetAlertStore(this)
+
+        val budgetAlertManager = BudgetAlertManager(
+            context = this,
+            budgetUsageService = budgetUsageService,
+            alertStore = budgetAlertStore
+        )
+
+
+        lifecycleScope.launch {
+            budgetAlertManager.checkAndNotify()
+        }
+
 
         setContent {
             PocketScanTheme {

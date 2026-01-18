@@ -12,8 +12,7 @@ class BudgetUsageService(
 ) {
 
     suspend fun computeUtilization(): BudgetUsageResult? {
-        val budget = budgetRepository.getCurrentMonthBudget()
-            ?: return null // No budget set
+        val budget = budgetRepository.getCurrentMonthBudget() ?: return null
 
         val (start, end) = MonthUtils.currentMonthRange()
         val spent = receiptDao.sumForPeriod(start, end)
@@ -25,7 +24,9 @@ class BudgetUsageService(
             spent = spent,
             budget = budget.amount,
             percentage = percentage,
-            remaining = remaining
+            remaining = remaining,
+            alertsEnabled = budget.alertsEnabled
         )
     }
+
 }
