@@ -10,7 +10,8 @@ import androidx.compose.ui.unit.dp
 fun WelcomeScreen(
     onScanClick: () -> Unit,
     onHistoryClick: () -> Unit,
-    onDashboardClick: () -> Unit
+    onDashboardClick: () -> Unit,
+    onSettingsClick: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -49,5 +50,10 @@ fun WelcomeScreen(
         ) {
             Text("Dashboard (temp)")
         }
+
+        Button(onClick = onSettingsClick) {
+            Text("Settings (Budget)")
+        }
+
     }
 }

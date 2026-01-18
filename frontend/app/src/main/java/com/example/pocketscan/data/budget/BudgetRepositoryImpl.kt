@@ -16,16 +16,23 @@ class BudgetRepositoryImpl(
         return budgetDao.getBudgetForMonth(currentMonth())
     }
 
-    override suspend fun saveBudget(amount: Double, currency: String) {
+    override suspend fun saveBudget(
+        amount: Double,
+        alertsEnabled: Boolean,
+        currency: String
+    ) {
         require(amount > 0) { "Budget amount must be positive" }
 
         val budget = BudgetEntity(
             month = currentMonth(),
             amount = amount,
-            currency = currency
+            currency = currency,
+            alertsEnabled = alertsEnabled
         )
+
         budgetDao.upsertBudget(budget)
     }
+
 
     override suspend fun deleteCurrentMonthBudget() {
         budgetDao.deleteByMonth(currentMonth())

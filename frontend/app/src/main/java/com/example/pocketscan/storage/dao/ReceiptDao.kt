@@ -78,5 +78,4 @@ interface ReceiptDao {
     suspend fun sumForPeriod(start: Long, end: Long): Double
 
 
-
 }

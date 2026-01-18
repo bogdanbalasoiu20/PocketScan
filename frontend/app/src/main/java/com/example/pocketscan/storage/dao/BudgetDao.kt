@@ -13,7 +13,7 @@ interface BudgetDao {
     @Query("SELECT * FROM budgets WHERE month = :month LIMIT 1")
     suspend fun getBudgetForMonth(month: String): BudgetEntity?
 
-    @Insert(onConflict = OnConflictStrategy.Companion.REPLACE)
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertBudget(budget: BudgetEntity)
 
     @Delete

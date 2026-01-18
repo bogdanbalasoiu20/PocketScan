@@ -33,6 +33,7 @@ import com.example.pocketscan.ui.welcome.WelcomeScreen
 import com.example.pocketscan.viewmodel.OcrViewModel
 import com.example.pocketscan.results.ResultContainer
 import com.example.pocketscan.ui.dashboard.DashboardScreen
+import com.example.pocketscan.ui.settings.SettingsRoute
 import com.example.pocketscan.viewmodel.DashboardViewModel
 
 class MainActivity : ComponentActivity() {
@@ -87,7 +88,8 @@ class MainActivity : ComponentActivity() {
                             WelcomeScreen(
                                 onScanClick = { navController.navigate("camera") },
                                 onHistoryClick = { navController.navigate("history") },
-                                onDashboardClick = { navController.navigate("dashboard") }
+                                onDashboardClick = { navController.navigate("dashboard") },
+                                onSettingsClick = { navController.navigate("settings") }
                             )
                         }
 
@@ -174,6 +176,11 @@ class MainActivity : ComponentActivity() {
                                 viewModel = dashboardVM,
                                 navController = navController
                             )
+                        }
+
+
+                        composable("settings") {
+                            SettingsRoute()
                         }
 
 
