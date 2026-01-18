@@ -38,6 +38,7 @@ import com.example.pocketscan.ui.welcome.WelcomeScreen
 import com.example.pocketscan.viewmodel.OcrViewModel
 import com.example.pocketscan.results.ResultContainer
 import com.example.pocketscan.ui.dashboard.DashboardScreen
+import com.example.pocketscan.ui.home.HomeViewModel
 import com.example.pocketscan.ui.settings.SettingsRoute
 import com.example.pocketscan.viewmodel.DashboardViewModel
 import kotlinx.coroutines.launch
@@ -96,6 +97,15 @@ class MainActivity : ComponentActivity() {
 
                 val cameraVM: MainViewModel = viewModel()
 
+                val homeVM: HomeViewModel = viewModel(
+                    factory = object : ViewModelProvider.Factory {
+                        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                            return HomeViewModel(budgetUsageService) as T
+                        }
+                    }
+                )
+
+
                 val historyVM = remember {
                     HistoryViewModel(receiptDao)
                 }
@@ -115,7 +125,8 @@ class MainActivity : ComponentActivity() {
                                 onScanClick = { navController.navigate("camera") },
                                 onHistoryClick = { navController.navigate("history") },
                                 onDashboardClick = { navController.navigate("dashboard") },
-                                onSettingsClick = { navController.navigate("settings") }
+                                onSettingsClick = { navController.navigate("settings") },
+                                homeViewModel = homeVM
                             )
                         }
 
