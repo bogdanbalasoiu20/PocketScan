@@ -178,10 +178,22 @@ class MainActivity : ComponentActivity() {
                                 historyVM.onMerchantSelected(merchant)
                             }
 
+
                             HistoryListScreen(
                                 viewModel = historyVM,
                                 onOpenReceipt = { id ->
                                     navController.navigate("receiptDetails/$id")
+                                },
+                                onHomeClick = {
+                                    navController.popBackStack("welcome", inclusive = false)
+                                },
+
+                                onScanClick = {
+                                    navController.navigate("camera")
+                                },
+
+                                        onSettingsClick = {
+                                    navController.navigate("settings")
                                 }
                             )
                         }
