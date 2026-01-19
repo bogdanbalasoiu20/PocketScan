@@ -236,7 +236,7 @@ class MainActivity : ComponentActivity() {
 
 
                         composable("settings") {
-                            SettingsRoute()
+                            SettingsRoute(navController = navController)
                         }
 
 
