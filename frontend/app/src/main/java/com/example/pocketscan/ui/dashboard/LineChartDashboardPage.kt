@@ -1,24 +1,14 @@
 package com.example.pocketscan.ui.dashboard
 
-import android.graphics.Color
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import com.example.pocketscan.viewmodel.DashboardViewModel
-import com.github.mikephil.charting.charts.LineChart
-import com.github.mikephil.charting.components.XAxis
-import com.github.mikephil.charting.data.*
-import com.github.mikephil.charting.formatter.IndexAxisValueFormatter
-import java.time.Month
-import java.time.format.TextStyle
-import java.util.*
-import androidx.compose.material3.FilterChip
-
 
 @Composable
 fun LineChartDashboardPage(
@@ -34,126 +24,108 @@ fun LineChartDashboardPage(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp)
+            .padding(horizontal = 24.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
 
         Text(
-            text = "Spending over time",
-            style = MaterialTheme.typography.titleMedium
+            text = "Spending Trends",
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold
         )
 
-        Spacer(Modifier.height(12.dp))
-
-        MonthRangeSelector(
+        TimeRangeSelector(
             selected = selectedRange,
             onSelected = { viewModel.setMonthRange(it) }
         )
 
-        Spacer(Modifier.height(16.dp))
-
         if (monthlyTotals.isEmpty()) {
             Box(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(300.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Text("No data for selected period")
+                Text("No data available for this period", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            return@Column
-        }
+        } else {
+            // --- FIX: Calculăm totalul AICI, ca să fie vizibil peste tot ---
+            val totalSum = monthlyTotals.sumOf { it.total }
 
-        LineChartView(monthlyTotals)
-    }
-}
+            Card(
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(0.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(24.dp)
+                ) {
+                    Text(
+                        text = "Total Spending",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
 
+                    Text(
+                        text = "${totalSum.toInt()} Lei",
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
 
+                    Spacer(Modifier.height(24.dp))
 
-@Composable
-private fun MonthRangeSelector(
-    selected: Int,
-    onSelected: (Int) -> Unit
-) {
-    val options = listOf(3, 6, 12)
-
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        options.forEach { months ->
-            FilterChip(
-                selected = selected == months,
-                onClick = { onSelected(months) },
-                label = { Text("$months luni") }
-            )
-        }
-    }
-}
-
-
-
-
-
-
-@Composable
-private fun LineChartView(
-    data: List<com.example.pocketscan.domain.model.MonthlyTotal>
-) {
-    AndroidView(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(300.dp),
-        factory = { context ->
-            LineChart(context).apply {
-
-                description.isEnabled = false
-                legend.isEnabled = false
-
-                setTouchEnabled(true)
-                setPinchZoom(false)
-                setScaleEnabled(false)
-
-                axisRight.isEnabled = false
-
-                xAxis.apply {
-                    position = XAxis.XAxisPosition.BOTTOM
-                    granularity = 1f
-                    setDrawGridLines(false)
-                    textColor = Color.WHITE
-                }
-
-                axisLeft.apply {
-                    setDrawGridLines(true)
-                    gridColor = Color.DKGRAY
-                    textColor = Color.WHITE
-                }
-            }
-        },
-        update = { chart ->
-
-            val entries = data.mapIndexed { index, item ->
-                Entry(index.toFloat(), item.total.toFloat())
-            }
-
-            val dataSet = LineDataSet(entries, "").apply {
-                color = Color.CYAN
-                lineWidth = 2f
-                setDrawCircles(true)
-                setDrawValues(false)
-                circleRadius = 4f
-                setCircleColor(Color.CYAN)
-                mode = LineDataSet.Mode.CUBIC_BEZIER
-            }
-
-            chart.data = LineData(dataSet)
-
-            chart.xAxis.valueFormatter =
-                IndexAxisValueFormatter(
-                    data.map {
-                        Month.of(it.month)
-                            .getDisplayName(TextStyle.SHORT, Locale.getDefault())
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(250.dp)
+                    ) {
+                        NativeLineChart(
+                            data = monthlyTotals,
+                            modifier = Modifier.fillMaxSize()
+                        )
                     }
-                )
+                }
+            }
 
-            chart.invalidate()
+            // --- Acum putem folosi totalSum și aici ---
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                val maxMonth = monthlyTotals.maxByOrNull { it.total }
+                if (maxMonth != null) {
+                    StatInfoCard(
+                        label = "Highest Month",
+                        value = "${maxMonth.total.toInt()} Lei"
+                    )
+                }
+
+                // Evităm împărțirea la zero
+                val avg = if (monthlyTotals.isNotEmpty()) totalSum / monthlyTotals.size else 0.0
+
+                StatInfoCard(
+                    label = "Average / Month",
+                    value = "${avg.toInt()} Lei"
+                )
+            }
         }
-    )
+    }
 }
 
+@Composable
+fun StatInfoCard(label: String, value: String) {
+    Column {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}
