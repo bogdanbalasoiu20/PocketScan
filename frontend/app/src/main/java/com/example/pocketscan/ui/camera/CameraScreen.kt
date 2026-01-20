@@ -1,6 +1,5 @@
 package com.example.pocketscan.ui.camera
 
-
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -12,16 +11,26 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Cameraswitch
-import androidx.compose.material.icons.filled.Photo
-import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
@@ -36,9 +45,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.io.FileOutputStream
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CameraScreen(
     navController: NavController,
@@ -49,7 +56,6 @@ fun CameraScreen(
     val ctx = LocalContext.current
     var isProcessing by remember { mutableStateOf(false) }
 
-
     val controller = remember {
         LifecycleCameraController(ctx).apply {
             setEnabledUseCases(CameraController.IMAGE_CAPTURE)
@@ -57,110 +63,136 @@ fun CameraScreen(
     }
 
     val scope = rememberCoroutineScope()
-    val scaffoldState = rememberBottomSheetScaffoldState()
-
     val pendingFile by viewModel.pending.collectAsState()
+    val pickImageLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            val inputStream = ctx.contentResolver.openInputStream(uri)
+            val bytes = inputStream?.readBytes()
+            inputStream?.close()
 
-    // PICK IMAGE FROM PHONE GALLERY
-    val pickImageLauncher =
-        rememberLauncherForActivityResult(
-            contract = ActivityResultContracts.GetContent()
-        ) { uri ->
-            if (uri != null) {
-                val inputStream = ctx.contentResolver.openInputStream(uri)
-                val bytes = inputStream?.readBytes()
-                inputStream?.close()
-
-                if (bytes != null) {
-                    val file = File(
-                        ctx.cacheDir,
-                        "gallery_${System.currentTimeMillis()}.jpg"
-                    )
-                    file.writeBytes(bytes)
-                    viewModel.setPending(file)
-                }
+            if (bytes != null) {
+                val file = File(ctx.cacheDir, "gallery_${System.currentTimeMillis()}.jpg")
+                file.writeBytes(bytes)
+                viewModel.setPending(file)
             }
         }
+    }
 
-    BottomSheetScaffold(
-        scaffoldState = scaffoldState,
-        sheetPeekHeight = 0.dp,
-        sheetContent = {} //galeria internă dezactivată
+    Scaffold(
+        containerColor = Color.Black
     ) { padding ->
-
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
         ) {
 
-            CameraPreview(
-                controller = controller,
-                modifier = Modifier.fillMaxSize()
-            )
+            if (pendingFile == null) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    CameraPreview(
+                        controller = controller,
+                        modifier = Modifier.fillMaxSize()
+                    )
 
-            //Switch camera
-            IconButton(
-                onClick = {
-                    controller.cameraSelector =
-                        if (controller.cameraSelector == CameraSelector.DEFAULT_BACK_CAMERA)
-                            CameraSelector.DEFAULT_FRONT_CAMERA
-                        else CameraSelector.DEFAULT_BACK_CAMERA
-                },
-                modifier = Modifier.offset(16.dp, 16.dp)
-            ) {
-                Icon(Icons.Filled.Cameraswitch, contentDescription = "Switch camera")
-            }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(100.dp)
+                            .align(Alignment.TopCenter)
+                            .background(Brush.verticalGradient(listOf(Color.Black.copy(0.4f), Color.Transparent)))
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(150.dp)
+                            .align(Alignment.BottomCenter)
+                            .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(0.7f))))
+                    )
 
-            //ACTION BUTTONS
-            if (!isProcessing) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .align(Alignment.BottomCenter)
-                        .padding(16.dp),
-                    horizontalArrangement = Arrangement.SpaceAround
-                ) {
                     IconButton(
-                        onClick = { pickImageLauncher.launch("image/*") }
+                        onClick = { navController.popBackStack() },
+                        modifier = Modifier
+                            .padding(16.dp)
+                            .align(Alignment.TopStart)
+                            .background(Color.Black.copy(alpha = 0.3f), CircleShape)
                     ) {
-                        Icon(Icons.Default.Photo, contentDescription = "Upload photo")
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Color.White)
                     }
 
-                    IconButton(
-                        onClick = {
-                            takePhoto(
-                                controller = controller,
-                                context = ctx,
-                                onCaptured = { file ->
-                                    viewModel.setPending(file)
-                                }
+                    if (!isProcessing) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .align(Alignment.BottomCenter)
+                                .padding(bottom = 40.dp, start = 20.dp, end = 20.dp),
+                            horizontalArrangement = Arrangement.SpaceAround,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            IconButton(
+                                onClick = { pickImageLauncher.launch("image/*") },
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.Image,
+                                    contentDescription = "Gallery",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(32.dp)
+                                )
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .size(80.dp)
+                                    .border(4.dp, Color.White, CircleShape)
+                                    .padding(6.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.White)
+                                    .clickable {
+                                        takePhoto(
+                                            controller = controller,
+                                            context = ctx,
+                                            onCaptured = { file -> viewModel.setPending(file) }
+                                        )
+                                    }
                             )
+
+                            IconButton(
+                                onClick = {
+                                    controller.cameraSelector =
+                                        if (controller.cameraSelector == CameraSelector.DEFAULT_BACK_CAMERA)
+                                            CameraSelector.DEFAULT_FRONT_CAMERA
+                                        else CameraSelector.DEFAULT_BACK_CAMERA
+                                },
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Icon(
+                                    Icons.Filled.Cameraswitch,
+                                    contentDescription = "Switch camera",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(32.dp)
+                                )
+                            }
                         }
-                    ) {
-                        Icon(Icons.Default.PhotoCamera, contentDescription = "Take photo")
                     }
                 }
             }
 
-
-            // PREVIEW + CONFIRM
             pendingFile?.let { file ->
-                PendingPreview(
+                PendingPreviewModern(
                     file = file,
                     isProcessing = isProcessing,
                     onRetake = { viewModel.clearPending() },
                     onUse = {
                         isProcessing = true
                         scope.launch(Dispatchers.IO) {
-
                             val bytes = file.readBytes()
                             val saved = imageStore.writeJpeg(bytes)
                             ocrVM.setCurrentImageId(saved.id)
 
                             overwriteWithRotatedBitmap(file)
                             val success = ocrVM.uploadReceipt(file)
-
 
                             withContext(Dispatchers.Main) {
                                 isProcessing = false
@@ -179,78 +211,95 @@ fun CameraScreen(
             AnimatedVisibility(
                 visible = isProcessing,
                 enter = fadeIn(),
-                exit = fadeOut()
+                exit = fadeOut(),
+                modifier = Modifier.align(Alignment.Center)
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f)),
-                    contentAlignment = Alignment.Center
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 6.dp
                 ) {
                     Column(
+                        modifier = Modifier.padding(24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        CircularProgressIndicator()
+                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                         Text(
-                            "Scanning receipt…",
-                            style = MaterialTheme.typography.titleMedium
+                            "Scanning receipt...",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
             }
-
-
         }
     }
 }
 
 @Composable
-fun PendingPreview(
+fun PendingPreviewModern(
     file: File,
     isProcessing: Boolean,
     onRetake: () -> Unit,
     onUse: () -> Unit
 ) {
-    val bitmap = remember(file) {
-        decodeCorrectlyOrientedBitmap(file)
-    }
-
+    val bitmap = remember(file) { decodeCorrectlyOrientedBitmap(file) }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp),
-        contentAlignment = Alignment.Center
+            .background(Color.Black)
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Image(
-                bitmap = bitmap.asImageBitmap(),
-                contentDescription = null,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-            )
+        Image(
+            bitmap = bitmap.asImageBitmap(),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Fit
+        )
 
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .background(Color.Black.copy(alpha = 0.6f))
+                .padding(vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                IconButton(
                     onClick = onRetake,
-                    enabled = !isProcessing
+                    enabled = !isProcessing,
+                    modifier = Modifier
+                        .size(60.dp)
+                        .background(MaterialTheme.colorScheme.errorContainer, CircleShape)
                 ) {
-                    Text("Retake")
+                    Icon(
+                        Icons.Default.Close,
+                        contentDescription = "Retake",
+                        tint = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.size(32.dp)
+                    )
                 }
 
-                Button(
+                IconButton(
                     onClick = onUse,
-                    enabled = !isProcessing
+                    enabled = !isProcessing,
+                    modifier = Modifier
+                        .size(60.dp)
+                        .background(MaterialTheme.colorScheme.primary, CircleShape)
                 ) {
-                    Text("Use photo")
+                    Icon(
+                        Icons.Default.Check,
+                        contentDescription = "Use photo",
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(32.dp)
+                    )
                 }
             }
-
         }
     }
 }

@@ -94,5 +94,13 @@ interface ReceiptDao {
     ): List<MerchantStats>
 
 
+    @Query("""
+    DELETE FROM receipts
+    WHERE merchant = :merchant
+""")
+    suspend fun deleteReceiptsByMerchant(merchant: String)
+
+
+
 
 }

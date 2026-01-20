@@ -80,6 +80,11 @@ class MainActivity : ComponentActivity() {
         }
 
 
+//        lifecycleScope.launch {
+//            receiptDao.deleteReceiptsByMerchant("PROFT BOM FOOD SRL")
+//        }
+
+
         setContent {
             PocketScanTheme {
 
