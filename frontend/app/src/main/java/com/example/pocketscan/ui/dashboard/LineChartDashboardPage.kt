@@ -49,7 +49,6 @@ fun LineChartDashboardPage(
                 Text("No data available for this period", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         } else {
-            // --- FIX: Calculăm totalul AICI, ca să fie vizibil peste tot ---
             val totalSum = monthlyTotals.sumOf { it.total }
 
             Card(
@@ -89,7 +88,6 @@ fun LineChartDashboardPage(
                 }
             }
 
-            // --- Acum putem folosi totalSum și aici ---
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -102,7 +100,6 @@ fun LineChartDashboardPage(
                     )
                 }
 
-                // Evităm împărțirea la zero
                 val avg = if (monthlyTotals.isNotEmpty()) totalSum / monthlyTotals.size else 0.0
 
                 StatInfoCard(

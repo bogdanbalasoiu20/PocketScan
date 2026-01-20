@@ -28,10 +28,8 @@ import com.example.pocketscan.domain.model.MonthlyTotal
 import java.time.Month
 import java.time.format.TextStyle
 import java.util.Locale
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
-// --- SELECTOR DE PERIOADĂ (Neschimbat) ---
 @Composable
 fun TimeRangeSelector(
     selected: Int,
@@ -76,7 +74,6 @@ fun TimeRangeSelector(
     }
 }
 
-// --- GRAFICUL LINIAR INTERACTIV ---
 @Composable
 fun NativeLineChart(
     data: List<MonthlyTotal>,
@@ -84,9 +81,8 @@ fun NativeLineChart(
 ) {
     val graphColor = MaterialTheme.colorScheme.primary
     val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
-    val surfaceColor = MaterialTheme.colorScheme.surface // Pentru textul din tooltip
+    val surfaceColor = MaterialTheme.colorScheme.surface
 
-    // Stare pentru punctul selectat (Indexul din listă)
     var selectedIndex by remember { mutableStateOf<Int?>(null) }
 
     val labels = remember(data) {
@@ -98,7 +94,6 @@ fun NativeLineChart(
     val circleRadius = 4.dp
     val strokeWidth = 3.dp
 
-    // Configurare Paint pentru Textul din Tooltip (Android Native)
     val density = LocalDensity.current
     val textPaint = remember(density) {
         Paint().apply {
@@ -117,18 +112,11 @@ fun NativeLineChart(
                 .fillMaxWidth()
                 .pointerInput(data) {
                     detectTapGestures { tapOffset ->
-                        // LOGICA DE DETECTARE TAP
-                        // 1. Calculăm pasul pe axa X
                         val xStep = size.width / (data.size - 1).coerceAtLeast(1)
 
-                        // 2. Găsim cel mai apropiat index
-                        // Împărțim poziția atingerii la lățimea unui pas și rotunjim
                         val index = (tapOffset.x / xStep).roundToInt()
 
-                        // 3. Validăm indexul și actualizăm starea
                         if (index in data.indices) {
-                            // Dacă apăsăm din nou pe același punct, îl deselectăm (toggle)
-                            // Sau poți lăsa doar selectarea directă. Aici am făcut toggle:
                             selectedIndex = if (selectedIndex == index) null else index
                         }
                     }
@@ -142,14 +130,12 @@ fun NativeLineChart(
             val maxVal = data.maxOfOrNull { it.total }?.toFloat() ?: 1f
             val xStep = width / (data.size - 1).coerceAtLeast(1)
 
-            // Calculăm coordonatele punctelor
             val points = data.mapIndexed { index, item ->
                 val x = index * xStep
                 val y = chartHeight - ((item.total.toFloat() / maxVal) * chartHeight)
                 Offset(x, y)
             }
 
-            // 1. Desenăm Graficul (Linii și Gradient) - identic cu înainte
             val strokePath = Path().apply {
                 if (points.isNotEmpty()) {
                     moveTo(points.first().x, points.first().y)
@@ -185,20 +171,17 @@ fun NativeLineChart(
                 style = Stroke(width = strokeWidth.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
             )
 
-            // 2. Desenăm punctele normale
             points.forEach { point ->
                 drawCircle(color = Color.Black, radius = circleRadius.toPx(), center = point)
                 drawCircle(color = graphColor, radius = circleRadius.toPx(), center = point, style = Stroke(width = 2.dp.toPx()))
             }
 
-            // 3. DESENĂM TOOLTIP-ul PENTRU PUNCTUL SELECTAT
             selectedIndex?.let { index ->
                 if (index < points.size) {
                     val selectedPoint = points[index]
                     val amount = data[index].total
                     val labelText = "${amount.toInt()} Lei"
 
-                    // A. Highlight la punct (cerc mai mare)
                     drawCircle(
                         color = graphColor.copy(alpha = 0.3f),
                         radius = 12.dp.toPx(),
@@ -216,33 +199,28 @@ fun NativeLineChart(
                         style = Stroke(width = 2.dp.toPx())
                     )
 
-                    // B. Cutiuța Tooltip-ului
                     val padding = 8.dp.toPx()
                     val textWidth = textPaint.measureText(labelText)
                     val boxWidth = textWidth + (padding * 2)
                     val boxHeight = 30.dp.toPx()
 
-                    // Poziționăm cutia deasupra punctului
-                    // Facem clamp la X ca să nu iasă din ecran la stânga sau dreapta
                     var boxLeft = selectedPoint.x - (boxWidth / 2)
-                    val boxTop = selectedPoint.y - boxHeight - 15.dp.toPx() // 15dp deasupra punctului
+                    val boxTop = selectedPoint.y - boxHeight - 15.dp.toPx()
 
-                    // Asigurăm că nu iese din ecran
                     if (boxLeft < 0) boxLeft = 0f
                     if (boxLeft + boxWidth > width) boxLeft = width - boxWidth
 
                     drawRoundRect(
-                        color = Color(0xFF2D2D2D), // Gri închis (aproape negru)
+                        color = Color(0xFF2D2D2D),
                         topLeft = Offset(boxLeft, boxTop),
                         size = Size(boxWidth, boxHeight),
                         cornerRadius = CornerRadius(8.dp.toPx())
                     )
 
-                    // C. Textul Sumă (folosind Native Canvas)
                     drawContext.canvas.nativeCanvas.drawText(
                         labelText,
-                        boxLeft + (boxWidth / 2), // Centrat pe X în cutie
-                        boxTop + (boxHeight / 2) - ((textPaint.descent() + textPaint.ascent()) / 2), // Centrat vertical optic
+                        boxLeft + (boxWidth / 2),
+                        boxTop + (boxHeight / 2) - ((textPaint.descent() + textPaint.ascent()) / 2),
                         textPaint
                     )
                 }
@@ -256,12 +234,11 @@ fun NativeLineChart(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             labels.forEachIndexed { index, label ->
-                // Highlight la textul lunii dacă e selectată
                 val isSelected = index == selectedIndex
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (isSelected) graphColor else labelColor, // Culoare diferită dacă e selectat
+                    color = if (isSelected) graphColor else labelColor,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                     fontSize = 10.sp,
                     textAlign = TextAlign.Center

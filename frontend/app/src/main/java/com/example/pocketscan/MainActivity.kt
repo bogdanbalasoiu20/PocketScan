@@ -26,6 +26,7 @@ import com.example.pocketscan.domain.usecase.GetCategoryTotalsUseCase
 import com.example.pocketscan.domain.usecase.GetDashboardPreviewUseCase
 import com.example.pocketscan.domain.usecase.GetMerchantTotalsUseCase
 import com.example.pocketscan.domain.usecase.GetMonthlyTotalsUseCase
+import com.example.pocketscan.navigation.Routes
 import com.example.pocketscan.storage.TempImageStoreImpl
 import com.example.pocketscan.storage.db.DatabaseProvider
 import com.example.pocketscan.storage.repository.ReceiptRepository
@@ -156,7 +157,16 @@ class MainActivity : ComponentActivity() {
                                 result = result,
                                 imageId = imageId ?: return@composable,
                                 onBack = { navController.popBackStack() },
-                                viewModel = ocrVM
+                                viewModel = ocrVM,
+                                onGoHome = {
+                                    val success = navController.popBackStack(Routes.WELCOME, inclusive = false)
+
+                                    if (!success) {
+                                        navController.navigate(Routes.WELCOME) {
+                                            popUpTo(0)
+                                        }
+                                    }
+                                }
                             )
                         }
 

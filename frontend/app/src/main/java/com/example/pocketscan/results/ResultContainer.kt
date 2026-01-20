@@ -1,13 +1,16 @@
 package com.example.pocketscan.results
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Text
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import com.example.pocketscan.network.dto.OcrResponse
 import com.example.pocketscan.ui.results.ReceiptResultScreen
 import com.example.pocketscan.viewmodel.OcrViewModel
@@ -18,44 +21,93 @@ fun ResultContainer(
     result: OcrResponse?,
     imageId: String,
     onBack: () -> Unit,
+    onGoHome: () -> Unit,
     viewModel: OcrViewModel
 ) {
-    when {
-        loading -> {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator()
-            }
-        }
-
-        result != null -> {
-            ReceiptResultScreen(
-                data = result,
-                onBack = onBack,
-
-                onSaveReceipt = { items ->
-                    viewModel.saveCurrentReceipt(
-                        imageId = imageId,
-                        items = items
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        when {
+            loading -> {
+                Column(
+                    modifier = Modifier.align(Alignment.Center),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    CircularProgressIndicator(
+                        color = MaterialTheme.colorScheme.primary,
+                        strokeWidth = 3.dp
                     )
-                },
 
-                onSaveCorrections = { corrections ->
-                    viewModel.submitCorrections(corrections)
+                    Text(
+                        text = "Analyzing receipt...",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+
+                    Text(
+                        text = "Extracting items and prices",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
-            )
+            }
 
-        }
+            result != null -> {
+                ReceiptResultScreen(
+                    data = result,
+                    onBack = onBack,
+                    onGoHome = onGoHome,
+                    onSaveReceipt = { items ->
+                        viewModel.saveCurrentReceipt(imageId, items)
+                    },
+                    onSaveCorrections = { corrections ->
+                        viewModel.submitCorrections(corrections)
+                    }
+                )
+            }
 
+            else -> {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ErrorOutline,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(48.dp)
+                    )
 
-        else -> {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("No data received", color = Color.Red)
+                    Text(
+                        text = "Scan Failed",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+
+                    Text(
+                        text = "We couldn't extract data from this image. Please try scanning again.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Button(
+                        onClick = onBack,
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("Try Again")
+                    }
+                }
             }
         }
     }
