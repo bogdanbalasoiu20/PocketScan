@@ -285,19 +285,34 @@ Its ultimate goal is to make **financial organization accessible to everyone**, 
 ## 🧩 C4 Diagrams
 
 ### 🟦 C1 – System Context Diagram
+
+This diagram shows Pocket Scan as a standalone system and its interaction with the end user.  
+The user scans receipts and views spending reports, while all core functionality is handled internally by the application.
+
 ![C1 Diagram](images/C1.png)
 
 ### 🟩 C2 – Container Diagram
+
+This diagram illustrates the main runtime containers of Pocket Scan and how responsibilities are distributed inside the Android application.  
+It highlights the offline-first design, where OCR, categorization, and data storage are executed locally on the device.
+
 ![C2 Diagram](images/C2.png)
 
 ### 🟧 C3 – Component Diagram
+
+This diagram presents the internal components of the Pocket Scan application and their interactions.  
+It emphasizes how the receipt processing flow is split into well-defined components for scanning, analysis, persistence, and background processing.
+
 ![C3 Diagram](images/C3.png)
 
 ### 🟥 C4 – Code Diagram
+
+This diagram provides a code-level view of the receipt scanning workflow orchestrated by `ReceiptScannerService`.  
+After OCR, parsing, and categorization are completed, the service persists the final receipt data to the local database and stores the receipt image in private file storage.
+
 ![C4 Diagram](images/C4.png)
 
-### 🔹 Variant – C4.2 Detailed View
-![C4.2 Diagram](images/C4.2.png)
+
 
 
 # Product Features, Scenarios, and User Stories – Pocket Scan
