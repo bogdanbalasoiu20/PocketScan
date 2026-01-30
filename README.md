@@ -91,8 +91,101 @@ Pocket Scan stands out from existing expense-tracking and budgeting applications
 By combining **artificial intelligence**, **intuitive design**, and **offline functionality**, Pocket Scan provides a unique blend of **simplicity, security, and intelligence** that other budgeting apps often lack.
 
 ---
+## 🏗️ 7. Architectural Description
 
-## 🧰 7. Technology Choices & Rationale
+This section describes the **architectural design of Pocket Scan**, focusing on the **system structure**, the **key architectural decisions**, and the way **non-functional requirements** are addressed.
+
+---
+
+### **7.1 Architectural Overview**
+
+Pocket Scan is implemented as an **offline-first Android mobile application**, where all core functionalities are executed **locally on the user’s device**.  
+The system follows a **layered modular architecture**, clearly separating the **user interface**, **business logic**, **AI processing**, and **data persistence layers**.
+
+No mandatory backend service is required for the MVP.  
+**Receipt scanning, text extraction, categorization, and data storage are performed entirely on-device**, ensuring **privacy**, **low latency**, and **independence from network connectivity**.
+
+The architecture is designed to be **extensible**, allowing optional cloud-based features (such as synchronization or advanced analytics) to be added in future iterations **without altering the core system**.
+
+---
+
+### **7.2 System Context (C4 – Level 1)**
+
+The **System Context Diagram** presents Pocket Scan as a **standalone system** interacting with a **single primary actor: the end user**.
+
+The user interacts with the application via a smartphone to:
+- **scan paper receipts**
+- **review extracted expense data**
+- **analyze spending summaries**
+
+No external systems are required for core functionality in the MVP.  
+Potential external services (such as cloud storage or analytics platforms) are considered **future extensions** and are **outside the current system boundary**.
+
+---
+
+### **7.3 Container Diagram (C4 – Level 2)**
+
+The **Container Diagram** describes the main runtime containers of the system:
+
+- **Android Mobile Application** – handles **user interaction**, **receipt capture**, and **data visualization**.  
+- **On-device OCR Module** – extracts **textual information** from receipt images.  
+- **Categorization Logic** – assigns **spending categories** using rule-based logic and/or lightweight AI models.  
+- **Local Persistence Layer (Room / SQLite)** – stores **receipts**, **expense items**, and **historical data**.  
+- **Private Device Storage** – securely stores receipt images within the **application sandbox**.
+
+All containers execute **within the mobile device environment**, reinforcing the **offline-first** and **privacy-oriented** design.
+
+---
+
+### **7.4 Component Diagram (C4 – Level 3)**
+
+The **Component Diagram** decomposes the Android application into the following logical components:
+
+- **Presentation Layer** – Jetpack Compose UI components and **ViewModels** responsible for state management.  
+- **Domain Layer** – use cases for **receipt scanning**, **data validation**, **categorization**, and **budget calculations**.  
+- **OCR Processing Component** – image preprocessing and **text extraction pipeline**.  
+- **Data Layer** – **repository abstractions**, Room DAOs, and entity models.  
+- **Background Processing Component** – deferred or long-running tasks handled via **WorkManager**.
+
+This separation improves **maintainability**, **testability**, and **clarity of responsibilities**.
+
+---
+
+### **7.5 Architectural Decisions**
+
+Pocket Scan is built around several **key architectural decisions**:
+
+- **Offline-first design** – ensures usability without internet access and preserves user privacy.  
+- **On-device OCR processing** – avoids network dependency and reduces response time.  
+- **Local database using Room** – provides structured persistence and simplifies offline data management.  
+- **Declarative UI with Jetpack Compose** – reduces UI boilerplate and enables reactive state handling.  
+- **Layered architecture with clear boundaries** – facilitates future extensions and simplifies testing.
+
+---
+
+### **7.6 Non-Functional Requirements and Architectural Solutions**
+
+| Requirement | Description | Architectural Solution |
+|------------|-------------|------------------------|
+| **Privacy** | Personal expense data must remain private | All data processed and stored locally |
+| **Offline Availability** | Application must work without internet | On-device OCR and local database |
+| **Performance** | Receipt processing should be fast | Lightweight on-device processing |
+| **Reliability** | OCR errors must be correctable | Manual edit functionality |
+| **Maintainability** | System must be easy to evolve | Modular layered architecture |
+| **Extensibility** | Future features should be addable | Optional components outside core system |
+
+---
+
+### **7.7 Evolution from Intermediate Deliverable**
+
+The intermediate deliverable focused on **defining the product vision and functional scope**.  
+The final deliverable provides a **fully functional offline-first mobile application**, implementing **receipt scanning**, **local data persistence**, and **expense visualization**.
+
+Certain features initially envisioned as cloud-based were intentionally postponed to maintain **simplicity**, **robustness**, and **privacy** in the MVP.
+
+---
+
+## 🧰 8. Technology Choices & Rationale
 
 This project targets a **native Android application** written in **Kotlin**.  
 Kotlin is Google’s recommended language for Android, offering **Java interoperability, concise syntax, strong type safety**, and **coroutines** for straightforward asynchronous code.  
@@ -139,7 +232,7 @@ This tech stack is **popular in industry**, **entirely free**, and ensures an **
 
 ---
 
-## 🧠 8. System Summary
+## 🧠 9. System Summary
 
 **Pocket Scan combines:**
 - On-device AI for OCR and product recognition.  
@@ -156,7 +249,7 @@ This tech stack is **popular in industry**, **entirely free**, and ensures an **
 
 ---
 
-## 🚀 9. Future Enhancements
+## 🚀 10. Future Enhancements
 
 Potential future extensions include:
 - ☁️ Cloud synchronization for cross-device access.  
@@ -167,7 +260,7 @@ Potential future extensions include:
 
 ---
 
-## 🧩 10. Conclusion
+## 🧩 11. Conclusion
 
 Pocket Scan is **more than a receipt scanner** — it is a **personal finance assistant** that helps users build awareness of their daily spending with zero effort.  
 
