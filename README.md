@@ -231,8 +231,33 @@ Kotlin is Google’s recommended language for Android, offering **Java interoper
 This tech stack is **popular in industry**, **entirely free**, and ensures an **offline-first, privacy-preserving mobile app** with a clear path for future scaling.
 
 ---
+## 🔐 9. Security Analysis
 
-## 🧠 9. System Summary
+### Key Security Risks
+
+- **Exposure of personal expense data:** Receipts may reveal sensitive information such as spending habits, purchased products, and dates. If the device is compromised or shared, this data could be accessed by unauthorized users.
+- **Local storage access risk:** All data is stored locally on the device. While this improves privacy, improper storage configuration could expose receipt images or database files.
+- **OCR input errors:** OCR-generated text may contain incorrect or malformed values, which could lead to inconsistent data or application instability if not handled safely.
+- **Device-level security dependency:** The application relies on the operating system’s security. If the device is rooted or unlocked, stored data may be at risk.
+- **Third-party library risk:** The application depends on external libraries (OCR, UI, persistence). Vulnerabilities in outdated dependencies could affect application security.
+
+### Risk Mitigation Tactics
+
+- **Offline-first architecture:** No backend or network communication is used in the MVP, eliminating risks related to data transmission, server breaches, or man-in-the-middle attacks.
+- **Private application storage:** Receipt images are stored in the application’s private storage area, and structured data is saved locally using Room (SQLite), inaccessible to other apps under normal conditions.
+- **Minimal permissions model:** The application only requires essential permissions (e.g., camera access) and does not request unnecessary access to device resources.
+- **Input validation and safe defaults:** OCR outputs are validated and processed defensively to prevent crashes or invalid records.
+- **No sensitive logging:** Receipt contents and extracted values are not logged, especially in release builds.
+- **Controlled dependency usage:** Libraries are chosen from stable, well-supported ecosystems and can be updated to address known vulnerabilities.
+
+### Limitations and Future Improvements
+
+- **Data encryption:** The current MVP does not encrypt local data. Future versions may introduce encrypted databases and secure key storage using Android Keystore.
+- **Access control:** The application currently relies on device-level security. A PIN or biometric lock could be added to protect access to expense history.
+- **Backup and recovery:** As data is stored locally, loss of the device may result in data loss. Future versions could offer optional, user-consented backup or synchronization.
+
+---
+## 🧠 10. System Summary
 
 **Pocket Scan combines:**
 - On-device AI for OCR and product recognition.  
@@ -249,7 +274,7 @@ This tech stack is **popular in industry**, **entirely free**, and ensures an **
 
 ---
 
-## 🚀 10. Future Enhancements
+## 🚀 11. Future Enhancements
 
 Potential future extensions include:
 - ☁️ Cloud synchronization for cross-device access.  
@@ -260,7 +285,7 @@ Potential future extensions include:
 
 ---
 
-## 🧩 11. Conclusion
+## 🧩 12. Conclusion
 
 Pocket Scan is **more than a receipt scanner** — it is a **personal finance assistant** that helps users build awareness of their daily spending with zero effort.  
 
