@@ -91,8 +91,101 @@ Pocket Scan stands out from existing expense-tracking and budgeting applications
 By combining **artificial intelligence**, **intuitive design**, and **offline functionality**, Pocket Scan provides a unique blend of **simplicity, security, and intelligence** that other budgeting apps often lack.
 
 ---
+## 🏗️ 7. Architectural Description
 
-## 🧰 7. Technology Choices & Rationale
+This section describes the **architectural design of Pocket Scan**, focusing on the **system structure**, the **key architectural decisions**, and the way **non-functional requirements** are addressed.
+
+---
+
+### **7.1 Architectural Overview**
+
+Pocket Scan is implemented as an **offline-first Android mobile application**, where all core functionalities are executed **locally on the user’s device**.  
+The system follows a **layered modular architecture**, clearly separating the **user interface**, **business logic**, **AI processing**, and **data persistence layers**.
+
+No mandatory backend service is required for the MVP.  
+**Receipt scanning, text extraction, categorization, and data storage are performed entirely on-device**, ensuring **privacy**, **low latency**, and **independence from network connectivity**.
+
+The architecture is designed to be **extensible**, allowing optional cloud-based features (such as synchronization or advanced analytics) to be added in future iterations **without altering the core system**.
+
+---
+
+### **7.2 System Context (C4 – Level 1)**
+
+The **System Context Diagram** presents Pocket Scan as a **standalone system** interacting with a **single primary actor: the end user**.
+
+The user interacts with the application via a smartphone to:
+- **scan paper receipts**
+- **review extracted expense data**
+- **analyze spending summaries**
+
+No external systems are required for core functionality in the MVP.  
+Potential external services (such as cloud storage or analytics platforms) are considered **future extensions** and are **outside the current system boundary**.
+
+---
+
+### **7.3 Container Diagram (C4 – Level 2)**
+
+The **Container Diagram** describes the main runtime containers of the system:
+
+- **Android Mobile Application** – handles **user interaction**, **receipt capture**, and **data visualization**.  
+- **On-device OCR Module** – extracts **textual information** from receipt images.  
+- **Categorization Logic** – assigns **spending categories** using rule-based logic and/or lightweight AI models.  
+- **Local Persistence Layer (Room / SQLite)** – stores **receipts**, **expense items**, and **historical data**.  
+- **Private Device Storage** – securely stores receipt images within the **application sandbox**.
+
+All containers execute **within the mobile device environment**, reinforcing the **offline-first** and **privacy-oriented** design.
+
+---
+
+### **7.4 Component Diagram (C4 – Level 3)**
+
+The **Component Diagram** decomposes the Android application into the following logical components:
+
+- **Presentation Layer** – Jetpack Compose UI components and **ViewModels** responsible for state management.  
+- **Domain Layer** – use cases for **receipt scanning**, **data validation**, **categorization**, and **budget calculations**.  
+- **OCR Processing Component** – image preprocessing and **text extraction pipeline**.  
+- **Data Layer** – **repository abstractions**, Room DAOs, and entity models.  
+- **Background Processing Component** – deferred or long-running tasks handled via **WorkManager**.
+
+This separation improves **maintainability**, **testability**, and **clarity of responsibilities**.
+
+---
+
+### **7.5 Architectural Decisions**
+
+Pocket Scan is built around several **key architectural decisions**:
+
+- **Offline-first design** – ensures usability without internet access and preserves user privacy.  
+- **On-device OCR processing** – avoids network dependency and reduces response time.  
+- **Local database using Room** – provides structured persistence and simplifies offline data management.  
+- **Declarative UI with Jetpack Compose** – reduces UI boilerplate and enables reactive state handling.  
+- **Layered architecture with clear boundaries** – facilitates future extensions and simplifies testing.
+
+---
+
+### **7.6 Non-Functional Requirements and Architectural Solutions**
+
+| Requirement | Description | Architectural Solution |
+|------------|-------------|------------------------|
+| **Privacy** | Personal expense data must remain private | All data processed and stored locally |
+| **Offline Availability** | Application must work without internet | On-device OCR and local database |
+| **Performance** | Receipt processing should be fast | Lightweight on-device processing |
+| **Reliability** | OCR errors must be correctable | Manual edit functionality |
+| **Maintainability** | System must be easy to evolve | Modular layered architecture |
+| **Extensibility** | Future features should be addable | Optional components outside core system |
+
+---
+
+### **7.7 Evolution from Intermediate Deliverable**
+
+The intermediate deliverable focused on **defining the product vision and functional scope**.  
+The final deliverable provides a **fully functional offline-first mobile application**, implementing **receipt scanning**, **local data persistence**, and **expense visualization**.
+
+Certain features initially envisioned as cloud-based were intentionally postponed to maintain **simplicity**, **robustness**, and **privacy** in the MVP.
+
+---
+
+## 🧰 8. Technology Choices & Rationale
 
 This project targets a **native Android application** written in **Kotlin**.  
 Kotlin is Google’s recommended language for Android, offering **Java interoperability, concise syntax, strong type safety**, and **coroutines** for straightforward asynchronous code.  
@@ -138,8 +231,33 @@ Kotlin is Google’s recommended language for Android, offering **Java interoper
 This tech stack is **popular in industry**, **entirely free**, and ensures an **offline-first, privacy-preserving mobile app** with a clear path for future scaling.
 
 ---
+## 🔐 9. Security Analysis
 
-## 🧠 8. System Summary
+### Key Security Risks
+
+- **Exposure of personal expense data:** Receipts may reveal sensitive information such as spending habits, purchased products, and dates. If the device is compromised or shared, this data could be accessed by unauthorized users.
+- **Local storage access risk:** All data is stored locally on the device. While this improves privacy, improper storage configuration could expose receipt images or database files.
+- **OCR input errors:** OCR-generated text may contain incorrect or malformed values, which could lead to inconsistent data or application instability if not handled safely.
+- **Device-level security dependency:** The application relies on the operating system’s security. If the device is rooted or unlocked, stored data may be at risk.
+- **Third-party library risk:** The application depends on external libraries (OCR, UI, persistence). Vulnerabilities in outdated dependencies could affect application security.
+
+### Risk Mitigation Tactics
+
+- **Offline-first architecture:** No backend or network communication is used in the MVP, eliminating risks related to data transmission, server breaches, or man-in-the-middle attacks.
+- **Private application storage:** Receipt images are stored in the application’s private storage area, and structured data is saved locally using Room (SQLite), inaccessible to other apps under normal conditions.
+- **Minimal permissions model:** The application only requires essential permissions (e.g., camera access) and does not request unnecessary access to device resources.
+- **Input validation and safe defaults:** OCR outputs are validated and processed defensively to prevent crashes or invalid records.
+- **No sensitive logging:** Receipt contents and extracted values are not logged, especially in release builds.
+- **Controlled dependency usage:** Libraries are chosen from stable, well-supported ecosystems and can be updated to address known vulnerabilities.
+
+### Limitations and Future Improvements
+
+- **Data encryption:** The current MVP does not encrypt local data. Future versions may introduce encrypted databases and secure key storage using Android Keystore.
+- **Access control:** The application currently relies on device-level security. A PIN or biometric lock could be added to protect access to expense history.
+- **Backup and recovery:** As data is stored locally, loss of the device may result in data loss. Future versions could offer optional, user-consented backup or synchronization.
+
+---
+## 🧠 10. System Summary
 
 **Pocket Scan combines:**
 - On-device AI for OCR and product recognition.  
@@ -156,7 +274,7 @@ This tech stack is **popular in industry**, **entirely free**, and ensures an **
 
 ---
 
-## 🚀 9. Future Enhancements
+## 🚀 11. Future Enhancements
 
 Potential future extensions include:
 - ☁️ Cloud synchronization for cross-device access.  
@@ -167,7 +285,7 @@ Potential future extensions include:
 
 ---
 
-## 🧩 10. Conclusion
+## 🧩 12. Conclusion
 
 Pocket Scan is **more than a receipt scanner** — it is a **personal finance assistant** that helps users build awareness of their daily spending with zero effort.  
 
@@ -192,19 +310,34 @@ Its ultimate goal is to make **financial organization accessible to everyone**, 
 ## 🧩 C4 Diagrams
 
 ### 🟦 C1 – System Context Diagram
+
+This diagram shows Pocket Scan as a standalone system and its interaction with the end user.  
+The user scans receipts and views spending reports, while all core functionality is handled internally by the application.
+
 ![C1 Diagram](images/C1.png)
 
 ### 🟩 C2 – Container Diagram
+
+This diagram illustrates the main runtime containers of Pocket Scan and how responsibilities are distributed inside the Android application.  
+It highlights the offline-first design, where OCR, categorization, and data storage are executed locally on the device.
+
 ![C2 Diagram](images/C2.png)
 
 ### 🟧 C3 – Component Diagram
+
+This diagram presents the internal components of the Pocket Scan application and their interactions.  
+It emphasizes how the receipt processing flow is split into well-defined components for scanning, analysis, persistence, and background processing.
+
 ![C3 Diagram](images/C3.png)
 
 ### 🟥 C4 – Code Diagram
+
+This diagram provides a code-level view of the receipt scanning workflow orchestrated by `ReceiptScannerService`.  
+After OCR, parsing, and categorization are completed, the service persists the final receipt data to the local database and stores the receipt image in private file storage.
+
 ![C4 Diagram](images/C4.png)
 
-### 🔹 Variant – C4.2 Detailed View
-![C4.2 Diagram](images/C4.2.png)
+
 
 
 # Product Features, Scenarios, and User Stories – Pocket Scan
@@ -272,4 +405,70 @@ The following User Stories describe the application from the user’s perspectiv
 | **US07** | As a user, I want the app to store my data offline so that my information remains private. | - No internet connection is required.<br>- All data saved locally using Room (Android) or CoreData (iOS). | Low |
 
 ---
+
+
+
+
+## Quality Assurance (QA)
+
+### 1. Testing Objectives
+
+The testing process for **PocketScan** addresses both **verification** and **validation**.
+
+**Verification** focuses on ensuring the technical correctness of the application.
+
+Tested artifacts:
+- OCR processing functions → **Unit Testing**
+- Business logic (totals, budgets, calculations) → **Unit Testing**
+- Backend APIs (scan, categories, expenses) → **Integration Testing**
+- Data persistence (Room database / backend storage) → **Integration Testing**
+
+These tests ensure that PocketScan behaves correctly for valid input data.
+
+**Validation** focuses on confirming that the application solves the real user problem.
+
+Tested artifacts:
+- Complete receipt scanning flow → **End-to-End Testing**
+- Expense categorization → **System / End-to-End Testing**
+- Expense dashboard → **User Testing**
+- Budget management features → **User Testing**
+
+Through these tests, PocketScan is validated as a useful tool for managing expenses extracted from receipts.
+
+---
+
+### 2. Testing Process in the SDLC
+
+Testing in PocketScan is performed throughout the **Software Development Life Cycle (SDLC)**, following a **V-model testing approach**.
+
+- **Unit Testing** is applied during the implementation phase to validate individual components such as OCR processing and calculation logic.
+- **Integration Testing** is performed when integrating system components, ensuring correct communication between frontend, backend, and database.
+- **End-to-End Testing and User Testing** are applied in the final stages to validate complete user flows and real-world usage scenarios.
+
+This approach enables early detection of defects and continuous validation of implemented features.
+
+---
+
+### 3. Testing Methods Used
+
+The following testing methods were applied based on the tested artifacts and testing levels:
+
+- **Partition Testing** – used for unit testing OCR processing and business logic, ensuring correctness across representative input classes.
+- **Guideline-based Testing** – applied to backend API testing, validating input constraints and HTTP response behavior.
+- **Manual Scenario Testing** – used for end-to-end testing of real user flows such as receipt scanning and dashboard navigation.
+- **Record and Replay Testing** – used to repeat critical end-to-end scenarios and verify result consistency.
+
+---
+
+### 4. Testing Results and Observations
+
+The testing process led to the identification and resolution of several relevant issues:
+
+- Receipts were initially saved automatically without explicit user confirmation, leading to the introduction of a preview and confirmation step.
+- Scanned images were sometimes stored with incorrect orientation, negatively affecting OCR accuracy.
+- OCR text processing required iterative refinement to filter out irrelevant or duplicated data.
+- End-to-end testing revealed navigation issues after saving receipts, caused by improper state management.
+
+These findings contributed directly to improving the stability, usability, and overall quality of the PocketScan application.
+
 
