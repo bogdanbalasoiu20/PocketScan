@@ -53,7 +53,7 @@ def score_merchant_line(line: str) -> int:
         if known in clean.upper():
             score += 3
 
-    # seamănă cu preț → penalizare
+    # seamana cu pret → penalizare
     if PRICE_REGEX.search(clean):
         score -= 2
 
@@ -63,7 +63,7 @@ def score_merchant_line(line: str) -> int:
 def extract_merchant(lines: List[str]) -> str | None:
     candidates = []
 
-    for line in lines[:7]:  # header only
+    for line in lines[:7]: 
         score = score_merchant_line(line)
         if score > 0:
             candidates.append((score, line.strip()))

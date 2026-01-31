@@ -16,13 +16,13 @@ def normalize_product_key(name: str) -> str:
     # fix frecvent OCR: "750mi" -> "750ml"
     s = re.sub(r"(\d)\s*mi\b", r"\1 ml", s)
 
-    # elimină cantități + unități: 750ml, 0.5l, 500 g etc.
+    # elimina cantitati + unitati: 750ml, 0.5l, 500 g etc.
     s = _UNITS_RE.sub(" ", s)
 
-    # elimină markeri comerciali: buc/pet/st
+    # elimina markeri comerciali: buc/pet/st
     s = _PCS_RE.sub(" ", s)
 
-    # păstrează doar litere/cifre/spații
+    # pastreaza doar litere/cifre/spatii
     s = re.sub(r"[^a-z0-9\s]", " ", s)
     s = re.sub(r"\s+", " ", s).strip()
 

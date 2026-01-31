@@ -13,8 +13,6 @@ EXCLUDED_KEYWORDS = [
     "multumim","va multumim","o zi buna","o zi buna!","va mai asteptam","discount",
     "reducere","redus","promo","promotie","oferta","lel","s.a." ,"romania","s.a",
 
-
-    # excluderi speciale pentru adresă
     "bloc", "parter", "scara", "etaj", "str.","b-dul","bulevardul","aleea","nr.",
     "municipiul","orasul","judetul","sector","judet","mun","mun.","cladire","cladirea","sat",
     "comuna","localitatea","dn"
@@ -34,7 +32,7 @@ def extract_numbers(line: str):
 
 def is_product_name(line: str):
     line_low = line.lower()
-    if "buc" in line_low:      # ← să nu detectăm greșit BuCx0.50 ca produs
+    if "buc" in line_low:      # ← sa nu detecteze "BUC" ca nume produs
         return False
     if any(k in line_low for k in EXCLUDED_KEYWORDS):
         return False
@@ -52,7 +50,7 @@ def parse_receipt_text(lines: List[str]) -> Dict[str, Any]:
     
     merchant = extract_merchant(lines[:15])
 
-    # detectăm data
+    # data de pe bon
     date = None
     for line in lines:
         m = re.search(r"\d{2}[-/.]\d{2}[-/.]\d{2,4}", line)
@@ -64,7 +62,7 @@ def parse_receipt_text(lines: List[str]) -> Dict[str, Any]:
         clean = line.strip()
         lower = clean.lower()
         
-        # STOP la TOTAL sau SUBTOTAL
+        # ne oprim la total/subtotal
         if lower.startswith("total") or lower.startswith("subtotal"):
             stop_products = True
             break
@@ -72,18 +70,18 @@ def parse_receipt_text(lines: List[str]) -> Dict[str, Any]:
         if stop_products:
             break
 
-        # Excluderi simple
+        # excluderi
         if any(k in lower for k in EXCLUDED_KEYWORDS):
             continue
 
-        # Regula specială pentru liniile cu BUC / BUCX / BUC x / BuCx
+        #regula speciala pentru BUC/X
         if re.search(r"\bbuc\b|\bbuc\.|\bbucx\b|\bbuc\s*x\b", lower):
             nums = extract_numbers(clean)
             if len(nums) == 1:
                 pending_price = nums[0]
                 continue
 
-        # Linie structurată
+        #linie structurata: cantitate, pret unitar, pret total
         m = STRUCTURED_LINE_REGEX.search(clean)
         if m:
             qty = int(m.group(1))
@@ -100,10 +98,10 @@ def parse_receipt_text(lines: List[str]) -> Dict[str, Any]:
             pending_price = None
             continue
 
-        # Extragem numere
+        # extragem numerele din linie
         nums = extract_numbers(clean)
 
-        # Linie: nume produs
+        #nume produs
         if is_product_name(clean):
             prev_name = clean
 
@@ -118,7 +116,7 @@ def parse_receipt_text(lines: List[str]) -> Dict[str, Any]:
                 prev_name = None
             continue
 
-        # Linie: preț după nume
+        # situatia cand pretul e dupa numele produsului
         if len(nums) == 1 and prev_name:
             price = nums[0]
             items.append({
@@ -130,7 +128,7 @@ def parse_receipt_text(lines: List[str]) -> Dict[str, Any]:
             prev_name = None
             continue
 
-        # Linie: preț înainte de nume
+        # situatie cand pretul e inaintele numelui produsului
         if len(nums) == 1 and not prev_name:
             pending_price = nums[0]
             continue

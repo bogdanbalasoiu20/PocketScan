@@ -10,8 +10,8 @@ from sentence_transformers import SentenceTransformer, util
 
 
 # Exemple reprezentative pe categorii.
-# Modelul compară numele produsului cu aceste exemple și alege
-# categoria exemplei cu care seamănă cel mai mult.
+# Modelul compara numele produsului cu aceste exemple și alege
+# categoria exemplei cu care seamana cel mai mult.
 CATEGORY_EXAMPLES: Dict[str, List[str]] = {
     "apa": [
         "apa plata",
@@ -157,7 +157,7 @@ OVERRIDE_EXACT: Dict[str, str] = {
 }
 
 
-# Sub acest scor considerăm că produsul are nevoie de confirmare de la user.
+# Sub acest scor consideram ca produsul are nevoie de confirmare de la user.
 REVIEW_THRESHOLD = 0.55
 
 
@@ -183,14 +183,14 @@ def get_model_and_example_embeddings() -> Tuple[SentenceTransformer, Dict[str, L
 
 def categorize_name(name: str) -> Tuple[str, float]:
     """
-    Primește numele unui produs și întoarce:
+    Primeste numele unui produs si intoarce:
       - numele categoriei
       - scorul de similaritate (~0..1)
 
     Pași:
-      1. verificăm dacă există un override exact;
-      2. dacă nu, folosim embeddings + exemple;
-      3. dacă scorul e prea mic, returnăm 'alta'.
+      1. verificam daca exista un override exact;
+      2. daca nu, folosim embeddings + exemple;
+      3. daca scorul e prea mic, returnam 'alta'.
     """
     model, category_example_embeddings = get_model_and_example_embeddings()
 
@@ -217,7 +217,7 @@ def categorize_name(name: str) -> Tuple[str, float]:
                 best_score = score
                 best_category = category
 
-    # 3. Prag de siguranță pentru categorie
+    # 3. Prag de siguranta pentru categorie
     if best_score < 0.30:
         return "alta", float(best_score)
 
