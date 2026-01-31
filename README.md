@@ -406,3 +406,69 @@ The following User Stories describe the application from the user’s perspectiv
 
 ---
 
+
+
+
+## Quality Assurance (QA)
+
+### 1. Testing Objectives
+
+The testing process for **PocketScan** addresses both **verification** and **validation**.
+
+**Verification** focuses on ensuring the technical correctness of the application.
+
+Tested artifacts:
+- OCR processing functions → **Unit Testing**
+- Business logic (totals, budgets, calculations) → **Unit Testing**
+- Backend APIs (scan, categories, expenses) → **Integration Testing**
+- Data persistence (Room database / backend storage) → **Integration Testing**
+
+These tests ensure that PocketScan behaves correctly for valid input data.
+
+**Validation** focuses on confirming that the application solves the real user problem.
+
+Tested artifacts:
+- Complete receipt scanning flow → **End-to-End Testing**
+- Expense categorization → **System / End-to-End Testing**
+- Expense dashboard → **User Testing**
+- Budget management features → **User Testing**
+
+Through these tests, PocketScan is validated as a useful tool for managing expenses extracted from receipts.
+
+---
+
+### 2. Testing Process in the SDLC
+
+Testing in PocketScan is performed throughout the **Software Development Life Cycle (SDLC)**, following a **V-model testing approach**.
+
+- **Unit Testing** is applied during the implementation phase to validate individual components such as OCR processing and calculation logic.
+- **Integration Testing** is performed when integrating system components, ensuring correct communication between frontend, backend, and database.
+- **End-to-End Testing and User Testing** are applied in the final stages to validate complete user flows and real-world usage scenarios.
+
+This approach enables early detection of defects and continuous validation of implemented features.
+
+---
+
+### 3. Testing Methods Used
+
+The following testing methods were applied based on the tested artifacts and testing levels:
+
+- **Partition Testing** – used for unit testing OCR processing and business logic, ensuring correctness across representative input classes.
+- **Guideline-based Testing** – applied to backend API testing, validating input constraints and HTTP response behavior.
+- **Manual Scenario Testing** – used for end-to-end testing of real user flows such as receipt scanning and dashboard navigation.
+- **Record and Replay Testing** – used to repeat critical end-to-end scenarios and verify result consistency.
+
+---
+
+### 4. Testing Results and Observations
+
+The testing process led to the identification and resolution of several relevant issues:
+
+- Receipts were initially saved automatically without explicit user confirmation, leading to the introduction of a preview and confirmation step.
+- Scanned images were sometimes stored with incorrect orientation, negatively affecting OCR accuracy.
+- OCR text processing required iterative refinement to filter out irrelevant or duplicated data.
+- End-to-end testing revealed navigation issues after saving receipts, caused by improper state management.
+
+These findings contributed directly to improving the stability, usability, and overall quality of the PocketScan application.
+
+
